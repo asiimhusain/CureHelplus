@@ -1,165 +1,132 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CureHelp+</title>
+    <title>CureHelp</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/curehelp.png') }}" />
     <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='assets/curehelp.png') }}" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" />
+    <script>
+        document.documentElement.dataset.theme =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=3" />
+    <script defer src="{{ url_for('static', filename='js/landing.js') }}?v=3"></script>
+    <script defer src="{{ url_for('static', filename='js/architecture.js') }}"></script>
 </head>
 <body class="app-booting">
-    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle theme" aria-haspopup="menu" aria-expanded="false">
-        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 14.25A8.76 8.76 0 0 1 11.75 5 6.75 6.75 0 1 0 21 14.25Z"></path>
-        </svg>
-        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="4.5"></circle>
-            <line x1="12" y1="2.25" x2="12" y2="5"></line>
-            <line x1="12" y1="19" x2="12" y2="21.75"></line>
-            <line x1="4.22" y1="4.22" x2="6.07" y2="6.07"></line>
-            <line x1="17.93" y1="17.93" x2="19.78" y2="19.78"></line>
-            <line x1="2.25" y1="12" x2="5" y2="12"></line>
-            <line x1="19" y1="12" x2="21.75" y2="12"></line>
-            <line x1="4.22" y1="19.78" x2="6.07" y2="17.93"></line>
-            <line x1="17.93" y1="6.07" x2="19.78" y2="4.22"></line>
-        </svg>
-        <span class="sr-only">Toggle theme</span>
-    </button>
-    <div id="theme-menu" class="theme-menu" role="menu" aria-labelledby="theme-toggle">
-        <button type="button" data-theme-action="system" role="menuitem">Reset to System Theme</button>
-    </div>
     <header class="landing-header" aria-label="Primary">
         <nav class="landing-nav" aria-label="Landing Navigation">
-            <a href="/blog" class="landing-nav-link">BLOG</a>
-            <div id="landing-resources" class="landing-resources">
-                <button
-                    id="resources-toggle"
-                    class="landing-nav-link resources-toggle"
-                    type="button"
-                    aria-haspopup="menu"
-                    aria-expanded="false"
-                    aria-controls="resources-menu"
-                >
-                    RESOURCES
-                    <span class="landing-nav-caret" aria-hidden="true">▾</span>
-                </button>
-                <div id="resources-menu" class="resources-menu hidden" role="menu" aria-labelledby="resources-toggle">
-                    <div class="resources-menu-content">
-                        <div class="resources-menu-copy">
-                            <p class="resources-menu-title">Everything you need to stay up-to-date and get help</p>
-                        </div>
-                        <ul class="resources-menu-list" aria-label="CureHelp+ Resources">
-                            <li><a href="#" data-docs-section="overview" role="menuitem">Documentation <span aria-hidden="true">›</span></a></li>
-                            <li><a href="#" data-docs-section="model-details" role="menuitem">Clinical Guidance <span aria-hidden="true">›</span></a></li>
-                            <li><a href="/admin/" role="menuitem">Admin Dashboard <span aria-hidden="true">›</span></a></li>
-                            <li><a href="#" data-contact-popup="open" role="menuitem">Contact Form <span aria-hidden="true">›</span></a></li>
-                            <li><a href="#" data-docs-section="data-source" role="menuitem">FAQs <span aria-hidden="true">›</span></a></li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div id="contact-form-menu" class="resources-menu hidden" role="dialog" aria-modal="true" aria-labelledby="contact-form-title">
-                    <div class="resources-menu-content contact-form-menu-content">
-                        <div class="resources-menu-copy">
-                            <p class="resources-menu-title" id="contact-form-title">Contact the CureHelp+ Team</p>
-                            <p class="contact-form-subtitle">Share your query, feedback, or support request. We will review and respond as soon as possible.</p>
-                        </div>
-                        <form id="resource-contact-form" class="resource-contact-form">
-                            <label>
-                                Name
-                                <input type="text" name="full_name" required placeholder="Enter your full name" />
-                            </label>
-                            <label>
-                                Email
-                                <input type="email" name="email" required placeholder="Enter your email" />
-                            </label>
-                            <label>
-                                Message
-                                <textarea name="message" rows="4" required placeholder="Write your message"></textarea>
-                            </label>
-                            <div class="resource-contact-actions">
-                                <button type="button" id="contact-form-close" class="resource-contact-cancel">Cancel</button>
-                                <button type="submit" class="resource-contact-submit">Send</button>
-                            </div>
-                            <p id="resource-contact-status" class="resource-contact-status" aria-live="polite"></p>
-                        </form>
-                    </div>
-                </div>
+            <a href="/" class="ch-brand" aria-label="CureHelp home" aria-current="page">
+                <svg class="ch-mark" viewBox="0 0 40 40" aria-hidden="true">
+                    <path fill="currentColor" d="M13 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v7h7a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-7v7a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4v-7H6a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4h7Z"/>
+                    <path d="M6 21h8l4-9 4 16 4-7h8" stroke="var(--ch-ink)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>CureHelp</span>
+            </a>
+            <a href="#" id="landing-login-link" class="landing-nav-link" aria-haspopup="dialog">Log in</a>
+            <a href="#" id="landing-signup-link" class="landing-nav-link" aria-haspopup="dialog">Sign up</a>
+            <div id="ch-links">
+                <a href="#" class="landing-nav-link landing-docs-link" data-docs-section="overview" data-tooltip="Documentation" aria-label="Documentation">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 3.75h8l4 4v12.5H6z" />
+                        <path d="M14 3.75v4h4M9 12h6M9 15.5h6" />
+                    </svg>
+                    <span class="sr-only">Documentation</span>
+                </a>
             </div>
-            <a href="#" id="landing-login-link" class="landing-nav-link">LOGIN</a>
-            <a href="#" id="landing-signup-link" class="landing-nav-link">SIGNUP</a>
+            <a href="{{ url_for('admin.login') }}" class="landing-nav-link landing-admin-link" data-tooltip="Admin" aria-label="Admin login">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3.5 20 6v5.2c0 4.5-3 7.7-8 9.3-5-1.6-8-4.8-8-9.3V6z" />
+                    <circle cx="12" cy="9.5" r="2" />
+                    <path d="M8.5 15c.8-1.4 2-2.1 3.5-2.1s2.7.7 3.5 2.1" />
+                </svg>
+            </a>
             <a href="#" id="landing-dashboard-link" class="landing-nav-link hidden" data-tab="user-dashboard" aria-hidden="true">DASHBOARD</a>
         </nav>
     </header>
     <div id="app-root">
-        <section id="landing-page" class="page active">
-            <div class="landing-shell">
-                <div class="landing-content">
-                    <h1 class="hero-title">
-                        <span class="hero-logo-letter">
-                            <img src="{{ url_for('static', filename='assets/c.png') }}" alt="C" class="hero-logo-image" />
-                        </span><span class="hero-title-outline">ureHelp<span class="accent accent-sup">+</span></span>
-                        <span class="hero-subtitle">Triage&nbsp;&nbsp;&nbsp;symptoms&nbsp;&nbsp;&nbsp;and&nbsp;&nbsp;&nbsp;deliver&nbsp;&nbsp;&nbsp;clinician-ready&nbsp;&nbsp;&nbsp;summaries&nbsp;&nbsp;&nbsp;in&nbsp;&nbsp;&nbsp;minutes.</span>
-                    </h1>
-                    <p class="hero-body">
-                        Transform patient data into actionable insights with AI-assisted screening,
-                        smart symptom triage, and clinician-ready summaries—built for fast, safe
-                        decision support from intake to outcome.
-                    </p>
-                    <div class="hero-highlights">
-                        <div class="highlight-card">
-                            <h3>Fast Patient Intake</h3>
-                            <p>Capture profiles and reports in minutes.</p>
-                        </div>
-                        <div class="highlight-card">
-                            <h3>AI Risk Screening</h3>
-                            <p>Detects Type-2 diabetes, coronary artery disease, and anemia risks.</p>
-                        </div>
-                        <div class="highlight-card">
-                            <h3>Decision-Ready Insights</h3>
-                            <p>Clear summaries that support confident care.</p>
-                        </div>
-                    </div>
-                    <div class="hero-actions">
-                        <button id="start-onboarding" class="goo-button" type="button">
-                            <span class="goo-button-label">GET STARTED</span>
-                        </button>
-                    </div>
-                </div>
-                <div class="landing-visual" aria-hidden="true">
-                    <div class="pulse-orb"></div>
-                    <div class="visual-card visual-card-video">
-                        <div class="video-preview">
-                            <video class="video-embed" autoplay muted playsinline loop>
-                                <source src="{{ url_for('static', filename='assets/vids/Revolutionizing Cancer Treatment with NanoGhost   Medical Animation.mp4') }}" type="video/mp4" />
-                                Your browser does not support the video tag.
-                            </video>
-                        </div>
-                    </div>
-                </div>
+        <section id="landing-page" class="page active" role="main" aria-labelledby="home-title">
+            <div class="ch-backdrop" aria-hidden="true">
+                <video id="ch-film" autoplay muted playsinline loop preload="none"
+                    data-video-src="{{ url_for('static', filename='assets/vids/landing-loop.mp4') }}"
+                    data-mobile-video-src="{{ url_for('static', filename='assets/vids/landing-mobile.mp4') }}"
+                    poster="{{ url_for('static', filename='assets/landing-poster.jpg') }}"></video>
             </div>
-        </section>
+            <div class="ch-wrap ch-main">
+                <div class="ch-hero">
+                    <div class="ch-copy">
+                        <p class="ch-kicker">Personal health screening</p>
+                        <h1 id="home-title" tabindex="-1">Understand your<br /><em>health risks.</em></h1>
+                        <p class="ch-lead">Turn lab results into a screening summary you can discuss with your doctor.</p>
+                        <div class="ch-actions">
+                            <button id="start-onboarding" type="button" aria-haspopup="dialog">
+                                Get started
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                            </button>
+                            <button id="ch-explain" type="button" aria-haspopup="dialog" aria-controls="ch-guide">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="M10 7.5v9l7-4.5z"/></svg>
+                                How it works
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <aside class="ch-features" aria-label="Screening tools">
+                    <h2>Screening tools</h2>
+                    <article>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7M12 18v-6m-3 3 3-3 3 3"/></svg>
+                        <div><h3>Report upload</h3><p>Import a PDF or spreadsheet.</p></div>
+                    </article>
+                    <article>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12C-1 5 7 0 12 6c5-6 13-1 8.5 6M5 15l7 6 7-6M2 12h6l2-4 3 8 2-4h7"/></svg>
+                        <div><h3>AI risk screening</h3><p>Review risks for diabetes, heart disease, and anemia.</p></div>
+                    </article>
+                    <article>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 8h8m-8 4h8m-8 4h5"/></svg>
+                        <div><h3>Health summaries</h3><p>Download your results as a PDF.</p></div>
+                    </article>
+                </aside>
+            </div>
 
-        <div id="footer-tip" class="footer-tip" aria-live="polite" aria-atomic="true">
-            <span class="footer-tip-label" aria-hidden="true">
-                <svg viewBox="0 0 24 24" class="footer-tip-icon" role="img" aria-label="Tip">
-                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6" />
-                    <path d="M12 10v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                    <circle cx="12" cy="7.5" r="1" fill="currentColor" />
-                </svg>
-            </span>
-            <span id="footer-typing-text" class="footer-typing-text"></span>
-            <span class="footer-typing-caret" aria-hidden="true"></span>
-        </div>
+
+
+            <dialog id="ch-guide" aria-labelledby="ch-guide-title">
+                <div class="ch-architecture-header">
+                    <h2 id="ch-guide-title" tabindex="-1">CureHelp System Architecture</h2>
+                    <button class="ch-architecture-close" type="button" aria-label="Close architecture">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="ch-architecture-scroll" role="region" aria-label="CureHelp architecture diagram" tabindex="0">
+                    <svg id="ch-architecture-graph" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch-architecture-title ch-architecture-description">
+                        <title id="ch-architecture-title">CureHelp request and response architecture</title>
+                        <desc id="ch-architecture-description">Patient workflows run from Get started through screening and reports. The admin login feeds the operations dashboard and metrics, which connect to the shared AuthManager, profile manager, and data stores for user and patient controls and analytics charts.</desc>
+                        <g id="ch-architecture-connections"></g>
+                        <g id="ch-architecture-pulses" aria-hidden="true"></g>
+                        <g id="ch-architecture-nodes"></g>
+                    </svg>
+                </div>
+            </dialog>
+        </section>
 
         <section id="patient-page" class="page hidden login-popup" role="dialog" aria-modal="true" aria-labelledby="patient-login-title" hidden>
             <div class="card card-lg auth-card">
-                <button id="back-to-landing" class="login-popup-close" type="button" aria-label="Close login form">&times;</button>
+                <button id="back-to-landing" class="login-popup-close" type="button" aria-label="Close account form">&times;</button>
 
-                <h2 id="patient-login-title" class="auth-title">Welcome Back</h2>
+                <svg class="ch-mark" viewBox="0 0 40 40" aria-hidden="true">
+                    <path fill="currentColor" d="M13 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v7h7a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-7v7a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4v-7H6a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4h7Z"/>
+                    <path d="M6 21h8l4-9 4 16 4-7h8" stroke="var(--ch-ink)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <h2 id="patient-login-title" class="auth-title">Welcome back</h2>
 
+                <p class="ch-sub" data-auth-only="login">Log in to your CureHelp account.</p>
+                <p class="ch-sub hidden" data-auth-only="signup">Sign up to save your screenings and reports.</p>
+                <p class="ch-sub hidden" data-auth-only="verify">Enter the code we sent to your email.</p>
                 <form id="auth-form" class="auth-form-shell" novalidate>
                     <div class="auth-name-field hidden" data-auth-only="signup">
                         <label class="auth-field-label" for="auth-name">Name</label>
@@ -192,7 +159,7 @@
                     </div>
 
                     <div class="auth-inline-links auth-inline-links-login" data-auth-only="verify">
-                        <button type="button" id="resend-verification-button" class="auth-link-button">Resent OTP</button>
+                        <button type="button" id="resend-verification-button" class="auth-link-button">Resend OTP</button>
                     </div>
 
                     <div class="auth-password-field" data-auth-only="login signup">
@@ -209,7 +176,7 @@
                     </div>
 
                     <div class="auth-inline-links auth-inline-links-login" data-auth-only="login">
-                        <button type="button" id="forgot-password-button" class="auth-link-button">Forgot Password?</button>
+                        <button type="button" id="forgot-password-button" class="auth-link-button">Forgot password?</button>
                     </div>
 
                     <div class="hidden" data-auth-only="reset">
@@ -235,21 +202,26 @@
                         </div>
                     </div>
 
-                    <button id="auth-submit-button" type="submit" class="auth-form-submit">LOGIN</button>
+                    <button id="auth-submit-button" type="submit" class="auth-form-submit">Log in</button>
 
                     <div class="auth-social-row" data-auth-only="login">
-                        <span>Sign In With</span>
-                        <button type="button" id="auth-google-signin" class="auth-social-icon" aria-label="Sign in with Google"><span class="google-mark">G</span></button>
+                        <span>or</span>
+                        <button type="button" id="auth-google-signin" class="auth-social-icon" aria-label="Sign in with Google"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                                <path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z"/>
+                                <path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76A6.63 6.63 0 0 1 5.84 14H2.16v2.84A11 11 0 0 0 12 23Z"/>
+                                <path fill="#fbbc05" d="M5.84 14a6.6 6.6 0 0 1 0-4V7.16H2.16a11 11 0 0 0 0 9.68Z"/>
+                                <path fill="#ea4335" d="M12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.57 10.57 0 0 0 12 1a11 11 0 0 0-9.84 6.16L5.84 10A6.55 6.55 0 0 1 12 5.38Z"/>
+                            </svg> Sign in with Google</button>
                     </div>
 
                     <p class="auth-switch-hint" data-auth-only="login">
                         Don't have an account?
-                        <button type="button" class="auth-link-button auth-switch-link" data-auth-mode="signup">Sign Up</button>
+                        <button type="button" class="auth-link-button auth-switch-link" data-auth-mode="signup">Sign up</button>
                     </p>
 
                     <p class="auth-switch-hint" data-auth-only="signup verify forgot reset">
                         Already have an account?
-                        <button type="button" class="auth-link-button auth-switch-link" data-auth-mode="login">Login</button>
+                        <button type="button" class="auth-link-button auth-switch-link" data-auth-mode="login">Log in</button>
                     </p>
 
                     <p id="auth-inline-status" class="auth-inline-status auth-inline-error" aria-live="polite"></p>
@@ -261,7 +233,7 @@
         <section id="dashboard" class="page hidden">
             <header class="dashboard-header">
                 <div class="dashboard-title-group">
-                    <h2 class="dashboard-title">CureHelp<span class="accent">+</span> Dashboard</h2>
+                    <h2 class="dashboard-title">CureHelp Dashboard</h2>
                     <div class="patient-summary-row">
                         <p id="patient-summary" class="muted">No patient selected.</p>
                         <button id="logout-button" type="button" class="ghost" hidden>Logout</button>
@@ -456,7 +428,11 @@
                             <div id="history-image-modal" class="history-image-modal" hidden>
                                 <div class="history-image-backdrop"></div>
                                 <div class="history-image-dialog">
-                                    <button id="history-image-close" type="button" class="ghost">Close</button>
+                                    <div class="history-image-actions">
+                                        <button id="history-image-delete" type="button" class="danger">Delete image</button>
+                                        <button id="history-image-close" type="button" class="ghost">Close</button>
+                                    </div>
+                                    <p id="history-image-delete-status" class="history-image-delete-status" aria-live="polite"></p>
                                     <img id="history-image-preview" src="" alt="X-ray preview" />
                                 </div>
                             </div>
@@ -621,7 +597,7 @@
                             </select>
                         </label>
                         <label data-help="RBC: Red blood cell count measuring oxygen-carrying cells in circulation, used to evaluate anemia, blood loss, and hematological disorders.">
-                            RBC (10^6/µL)
+                            RBC (10^6/ÂµL)
                             <input type="number" step="0.01" name="rbc" value="5" />
                         </label>
                         <label data-help="Hemoglobin: Iron-containing protein in red blood cells responsible for oxygen transport, serving as primary indicator for anemia and oxygen delivery capacity.">
@@ -645,11 +621,11 @@
                             <input type="number" step="0.1" name="mchc" value="34" />
                         </label>
                         <label data-help="WBC: White blood cell count measuring immune cells in circulation, indicating infection, inflammation, or immune system disorders.">
-                            WBC (10^3/µL)
+                            WBC (10^3/ÂµL)
                             <input type="number" step="0.1" name="wbc" value="7" />
                         </label>
                         <label data-help="Platelets: Cell fragments involved in blood clotting and hemostasis, essential for preventing excessive bleeding and detecting clotting disorders.">
-                            Platelets (10^3/µL)
+                            Platelets (10^3/ÂµL)
                             <input type="number" step="0.1" name="platelets" value="250" />
                         </label>
                         <label data-help="RDW: Red cell distribution width measuring variation in red blood cell size, aiding differentiation of anemia types.">
@@ -822,7 +798,7 @@
                 </div>
 
                 <div class="tab-panel assistant-panel-hidden" id="assistant-panel" aria-hidden="true">
-                    <h3 class="panel-title">CureHelp+ Assistant</h3>
+                    <h3 class="panel-title">CureHelp Assistant</h3>
                     <p class="muted assistant-panel-message">Use the chat icon in the bottom-right corner to open the assistant.</p>
                 </div>
 
@@ -870,7 +846,7 @@
     <div id="chatbot-modal" class="chatbot-modal" role="dialog" aria-modal="true" aria-labelledby="chatbot-modal-title" hidden>
         <div class="chatbot-modal-card">
             <div class="chatbot-modal-header">
-                <h3 id="chatbot-modal-title">CureHelp+ Assistant</h3>
+                <h3 id="chatbot-modal-title">CureHelp Assistant</h3>
                 <button type="button" id="chatbot-close" class="chatbot-modal-close" aria-label="Close Assistant">&times;</button>
             </div>
             <div class="chatbot-modal-body">
@@ -908,7 +884,7 @@
     <div id="report-loading-modal" class="processing-modal" role="alert" aria-live="assertive" hidden>
         <div class="processing-modal-card">
             <div class="processing-spinner" aria-hidden="true"></div>
-            <p class="processing-modal-message">Parsing medical report…</p>
+            <p class="processing-modal-message">Parsing medical reportâ€¦</p>
         </div>
     </div>
 
@@ -918,7 +894,11 @@
                 <div class="docs-popup-header-copy">
                     <h2 id="docs-popup-title">Documentation</h2>
                 </div>
-                <button type="button" id="docs-popup-close" class="docs-popup-close" aria-label="Close documentation">&times;</button>
+                <button type="button" id="docs-popup-close" class="docs-popup-close" aria-label="Close documentation">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                        <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+                </button>
             </div>
             <div id="docs-popup-body" class="docs-popup-body">
                 <div class="docs-layout">
@@ -934,13 +914,13 @@
                         <button type="button" class="docs-nav-link" data-docs-jump="safety">Safety & Limitations</button>
                     </aside>
 
-                    <main id="docs-popup-main" class="docs-main" aria-label="Documentation details">
+                    <main id="docs-popup-main" class="docs-main" aria-label="Documentation details" tabindex="0">
                         <p class="docs-main-breadcrumb">Home <span aria-hidden="true">&gt;</span> Documentation</p>
 
                 <section id="docs-overview" class="docs-popup-section">
                     <h3>Overview</h3>
                     <p>
-                        CureHelp+ is an AI-assisted healthcare risk analysis and decision-support application built with Flask,
+                        CureHelp is an AI-assisted healthcare risk analysis and decision-support application built with Flask,
                         combining patient profile management, disease risk prediction, chest X-ray screening, report parsing,
                         consultant discovery, chatbot guidance, and downloadable PDF reporting in one continuous workflow.
                     </p>
@@ -961,7 +941,7 @@
                 <section id="docs-architecture" class="docs-popup-section">
                     <h3>System Architecture</h3>
                     <p>
-                        CureHelp+ uses a layered architecture: frontend UI (HTML/CSS/JS), Flask API orchestration, model inference
+                        CureHelp uses a layered architecture: frontend UI (HTML/CSS/JS), Flask API orchestration, model inference
                         engines, profile persistence, report parsing services, and optional admin analytics views.
                     </p>
                     <h4>Core Runtime Layers</h4>
@@ -1046,39 +1026,39 @@
                     <h3>API Reference (Detailed)</h3>
                     <h4>General</h4>
                     <ul>
-                        <li><strong>GET /</strong> – Main application UI.</li>
-                        <li><strong>GET /api/config</strong> – Returns baseline normal values used in result comparison.</li>
+                        <li><strong>GET /</strong> â€“ Main application UI.</li>
+                        <li><strong>GET /api/config</strong> â€“ Returns baseline normal values used in result comparison.</li>
                     </ul>
                     <h4>Profile and Session</h4>
                     <ul>
-                        <li><strong>POST /api/profile</strong> – Creates profile; supports optional report upload (`multipart/form-data`).</li>
-                        <li><strong>GET /api/profile</strong> – Fetches currently active profile from session.</li>
-                        <li><strong>GET /api/profiles?q=</strong> – Lists/searches profiles.</li>
-                        <li><strong>DELETE /api/profiles/&lt;profile_id&gt;</strong> – Deletes non-active profile.</li>
-                        <li><strong>POST /api/reset</strong> – Clears active session profile and predictions.</li>
+                        <li><strong>POST /api/profile</strong> â€“ Creates profile; supports optional report upload (`multipart/form-data`).</li>
+                        <li><strong>GET /api/profile</strong> â€“ Fetches currently active profile from session.</li>
+                        <li><strong>GET /api/profiles?q=</strong> â€“ Lists/searches profiles.</li>
+                        <li><strong>DELETE /api/profiles/&lt;profile_id&gt;</strong> â€“ Deletes non-active profile.</li>
+                        <li><strong>POST /api/reset</strong> â€“ Clears active session profile and predictions.</li>
                     </ul>
                     <h4>Prediction Endpoints</h4>
                     <ul>
-                        <li><strong>POST /api/diabetes</strong> – Diabetes risk probability.</li>
-                        <li><strong>POST /api/heart</strong> – Coronary artery disease risk probability.</li>
-                        <li><strong>POST /api/anemia</strong> – Anemia risk + type/severity.</li>
-                        <li><strong>POST /api/pneumonia</strong> – Pneumonia X-ray classification.</li>
-                        <li><strong>POST /api/tuberculosis</strong> – Tuberculosis X-ray classification.</li>
+                        <li><strong>POST /api/diabetes</strong> â€“ Diabetes risk probability.</li>
+                        <li><strong>POST /api/heart</strong> â€“ Coronary artery disease risk probability.</li>
+                        <li><strong>POST /api/anemia</strong> â€“ Anemia risk + type/severity.</li>
+                        <li><strong>POST /api/pneumonia</strong> â€“ Pneumonia X-ray classification.</li>
+                        <li><strong>POST /api/tuberculosis</strong> â€“ Tuberculosis X-ray classification.</li>
                     </ul>
                     <h4>Reports, Chat, and Directory</h4>
                     <ul>
-                        <li><strong>GET /api/report</strong> – Consolidated prediction data for active session.</li>
-                        <li><strong>GET /api/report/pdf</strong> – PDF export for selected disease predictions.</li>
-                        <li><strong>POST /api/chat</strong> – Chatbot answer for user prompts.</li>
-                        <li><strong>GET /api/consultants</strong> – Hospitals and doctors directory search.</li>
-                        <li><strong>GET /api/metrics/latency</strong> – Latency and model-health telemetry snapshot.</li>
+                        <li><strong>GET /api/report</strong> â€“ Consolidated prediction data for active session.</li>
+                        <li><strong>GET /api/report/pdf</strong> â€“ PDF export for selected disease predictions.</li>
+                        <li><strong>POST /api/chat</strong> â€“ Chatbot answer for user prompts.</li>
+                        <li><strong>GET /api/consultants</strong> â€“ Hospitals and doctors directory search.</li>
+                        <li><strong>GET /api/metrics/latency</strong> â€“ Latency and model-health telemetry snapshot.</li>
                     </ul>
                     <h4>Admin Routes</h4>
                     <ul>
-                        <li><strong>GET/POST /admin/login</strong> – Admin authentication.</li>
-                        <li><strong>GET /admin/</strong> – Admin dashboard.</li>
-                        <li><strong>POST /admin/logout</strong> – Admin session end.</li>
-                        <li><strong>POST /admin/patients/&lt;profile_id&gt;/delete</strong> – Admin-side profile deletion.</li>
+                        <li><strong>GET/POST /admin/login</strong> â€“ Admin authentication.</li>
+                        <li><strong>GET /admin/</strong> â€“ Admin dashboard.</li>
+                        <li><strong>POST /admin/logout</strong> â€“ Admin session end.</li>
+                        <li><strong>POST /admin/patients/&lt;profile_id&gt;/delete</strong> â€“ Admin-side profile deletion.</li>
                     </ul>
                 </section>
 
@@ -1172,7 +1152,7 @@
                     <h3>Safety, Limitations, and Clinical Notes</h3>
                     <h4>Intended Use</h4>
                     <ul>
-                        <li>CureHelp+ is intended as clinical decision support and triage assistance software.</li>
+                        <li>CureHelp is intended as clinical decision support and triage assistance software.</li>
                         <li>It should assist, not replace, qualified medical judgment and formal diagnostic pathways.</li>
                     </ul>
                     <h4>Limitations</h4>
@@ -1217,7 +1197,6 @@
         </filter>
     </svg>
 
-    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
         <script>
                 (function () {
                     const loader = document.getElementById("css3-spinner-svg-pulse-wrapper");
@@ -1244,6 +1223,6 @@
                     };
                 }());
                 </script>
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=3"></script>
 </body>
 </html>

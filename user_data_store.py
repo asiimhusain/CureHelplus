@@ -253,6 +253,95 @@ class UserDataStore:
             history[user_id] = current[-500:]
             self._write_map("health_history", history)
 
+    def has_health_history_image(self, user_id: str, image_path: str) -> bool:
+        if self._postgres_available:
+            statement = """
+                SELECT 1 FROM health_history
+                WHERE user_id = %s AND BTRIM(image_path) = %s
+                LIMIT 1;
+            """
+            try:
+                with self._db_connect() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(statement, (user_id, image_path))
+                        if cur.fetchone():
+                            return True
+            except Exception:
+                self._postgres_available = False
+
+        with self._lock:
+            history = self._read_map("health_history")
+            current = history.get(user_id, [])
+            return any(
+                str((entry or {}).get("image_path") or "").strip() == image_path
+                for entry in current
+                if isinstance(entry, dict)
+            ) if isinstance(current, list) else False
+
+    def _clear_prediction_image_reference(self, user_id: str, image_path: str) -> None:
+        with self._lock:
+            predictions = self._read_map("predictions")
+            current = predictions.get(user_id, [])
+            if not isinstance(current, list):
+                return
+
+            changed = False
+            updated = []
+            for entry in current:
+                item = dict(entry) if isinstance(entry, dict) else entry
+                payload = item.get("payload") if isinstance(item, dict) else None
+                if isinstance(payload, dict) and str(payload.get("xray_image_path") or "").strip() == image_path:
+                    payload = dict(payload)
+                    payload["xray_image_path"] = None
+                    item["payload"] = payload
+                    changed = True
+                updated.append(item)
+
+            if changed:
+                predictions[user_id] = updated
+                self._write_map("predictions", predictions)
+
+    def clear_health_history_image(self, user_id: str, image_path: str) -> bool:
+        if self._postgres_available:
+            statement = """
+                UPDATE health_history SET image_path = NULL
+                WHERE user_id = %s AND BTRIM(image_path) = %s;
+            """
+            try:
+                with self._db_connect() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(statement, (user_id, image_path))
+                        changed = cur.rowcount > 0
+                    conn.commit()
+                if changed:
+                    self._clear_prediction_image_reference(user_id, image_path)
+                    return True
+            except Exception:
+                self._postgres_available = False
+
+        with self._lock:
+            history = self._read_map("health_history")
+            current = history.get(user_id, [])
+            if not isinstance(current, list):
+                return False
+
+            changed = False
+            updated = []
+            for entry in current:
+                item = dict(entry) if isinstance(entry, dict) else entry
+                if isinstance(item, dict) and str(item.get("image_path") or "").strip() == image_path:
+                    item["image_path"] = None
+                    changed = True
+                updated.append(item)
+
+            if changed:
+                history[user_id] = updated
+                self._write_map("health_history", history)
+
+        if changed:
+            self._clear_prediction_image_reference(user_id, image_path)
+        return changed
+
     def list_health_history(self, user_id: str) -> List[Dict[str, Any]]:
         if self._postgres_available:
             statement = """

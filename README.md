@@ -1,8 +1,8 @@
-# CureHelp+ | AI-Powered Health Risk Analyzer
+# CureHelp | AI-Powered Health Risk Analyzer
 
 <div align="center">
 
-![CureHelp+](https://img.shields.io/badge/CureHelp+-Healthcare_AI-blue?style=for-the-badge&logo=medical)
+![CureHelp](https://img.shields.io/badge/CureHelp-Healthcare_AI-blue?style=for-the-badge&logo=medical)
 ![Flask](https://img.shields.io/badge/Built%20with-Flask-000000?style=for-the-badge&logo=flask)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python)
 ![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn)
@@ -13,7 +13,7 @@
 
 ## 🌟 Overview
 
-CureHelp+ is a Flask-based healthcare analytics platform that combines classical ML risk prediction, chest X-ray screening, medical report parsing, chatbot support, consultant discovery, a full-screen medical blog portal, and downloadable PDF reporting in one workflow.
+CureHelp is a Flask-based healthcare analytics platform that combines classical ML risk prediction, chest X-ray screening, medical report parsing, chatbot support, consultant discovery, and downloadable PDF reporting in one workflow.
 
 It supports:
 
@@ -25,7 +25,6 @@ It supports:
 - **User dashboard overview** with prediction/report/history aggregates
 - **Rule-based healthcare chatbot** powered by curated datasets
 - **Consultant directory search** (hospitals + doctors)
-- **Curated medical blog experience** with interactive curved article navigator
 - **Admin dashboard** for operational visibility and patient management
 
 ## 🔗 Project Links (Legacy)
@@ -42,7 +41,6 @@ It supports:
 - Profile persistence layer with **JSON** and optional **PostgreSQL** backend
 - OTP-based signup/login flows, password reset, and Google OAuth sign-in
 - User profile photo upload and authenticated report/history tracking
-- Dedicated `/blog` page with interactive 3D wheel article navigation UI
 - Chest X-ray endpoints for pneumonia and tuberculosis risk scoring
 
 ## 🧠 Machine Learning Modules
@@ -230,7 +228,6 @@ For Gmail, keep `SMTP_USE_SSL=true` and `SMTP_PORT=465` with an app password. If
 ### General
 
 - `GET /` → frontend landing page
-- `GET /blog` → medical blog portal with interactive wheel navigator
 - `GET /api/config` → baseline normal values for selected diseases
 - `GET /uploads/<path:subpath>` → serve uploaded report/photo assets
 
@@ -365,7 +362,7 @@ Contributions are welcome.
 
 ## ⚠️ Medical Disclaimer
 
-CureHelp+ is intended for informational and educational support only. It does not provide a medical diagnosis and is not a substitute for professional healthcare advice.
+CureHelp is intended for informational and educational support only. It does not provide a medical diagnosis and is not a substitute for professional healthcare advice.
 
 ## Author
 

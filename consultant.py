@@ -1,4 +1,4 @@
-"""Consultant directory utilities for CureHelp+."""
+"""Consultant directory utilities for CureHelp."""
 from __future__ import annotations
 
 import os

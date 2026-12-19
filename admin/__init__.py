@@ -1,4 +1,4 @@
-"""Admin blueprint providing a simple dashboard for CureHelp+."""
+"""Admin blueprint providing a simple dashboard for CureHelp."""
 from __future__ import annotations
 
 import os

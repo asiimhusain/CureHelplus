@@ -3,7 +3,21 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Admin Login · CureHelp+</title>
+    <script>
+        (function () {
+            const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+            const applySystemTheme = (event) => {
+                document.documentElement.dataset.theme = event.matches ? "dark" : "light";
+            };
+            applySystemTheme(systemTheme);
+            if (systemTheme.addEventListener) {
+                systemTheme.addEventListener("change", applySystemTheme);
+            } else if (systemTheme.addListener) {
+                systemTheme.addListener(applySystemTheme);
+            }
+        })();
+    </script>
+    <title>Admin Login · CureHelp</title>
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/curehelp.png') }}" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}" />
@@ -12,17 +26,18 @@
     <a href="{{ url_for('admin.go_home') }}" class="admin-home-link" aria-label="Go back to app home">Home</a>
     <section class="login-panel">
         <div class="login-panel__form">
-            <form class="login-form" method="post" novalidate>
+            <h1 class="login-title">Admin login</h1>
+            <form class="login-form" method="post">
                 <label>
                     <span>Username</span>
                     <input type="text" name="username" required autocomplete="username" placeholder="Enter username" value="{{ form_values.username if form_values else '' }}" />
                 </label>
                 <label>
                     <span>Password</span>
-                    <input type="password" name="password" required autocomplete="current-password" placeholder="Enter password" value="{{ form_values.password if form_values else '' }}" />
+                    <input type="password" name="password" required autocomplete="current-password" placeholder="Enter password" />
                     {% if error %}<span class="login-error">{{ error }}</span>{% endif %}
                 </label>
-                <button type="submit" class="goo-button" id="admin-access-console">Access console</button>
+                <button type="submit" class="goo-button" id="admin-access-console">Access Panel</button>
             </form>
         </div>
     </section>
@@ -33,7 +48,7 @@
             if (!form || !button) return;
             form.addEventListener('submit', function () {
                 button.disabled = true;
-                button.textContent = 'Accessing...';
+                button.textContent = 'Opening panel...';
             });
         })();
     </script>

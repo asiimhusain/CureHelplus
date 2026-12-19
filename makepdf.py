@@ -106,7 +106,7 @@ def generate_pdf_report(predictions, selected_diseases):
             # Header
             ax_header = fig.add_subplot(gs[0, :])
             ax_header.axis('off')
-            ax_header.text(0.5, 0.55, "CureHelp+", ha='center', va='center', fontsize=22, fontweight='bold', color=COLORS['header'])
+            ax_header.text(0.5, 0.55, "CureHelp", ha='center', va='center', fontsize=22, fontweight='bold', color=COLORS['header'])
             ax_header.text(
                 0.5,
                 0.15,

@@ -1,4 +1,4 @@
-"""Authentication and session persistence service for CureHelp+."""
+"""Authentication and session persistence service for CureHelp."""
 
 from __future__ import annotations
 
@@ -258,9 +258,9 @@ class AuthManager:
             return AuthResult(success=False, error="Please provide a valid email address.")
 
         otp = self.create_verification_otp(user_id=user_id, valid_for_minutes=valid_for_minutes)
-        subject = "CureHelp+ verification OTP"
+        subject = "CureHelp verification OTP"
         body = (
-            "Welcome to CureHelp+\n\n"
+            "Welcome to CureHelp\n\n"
             f"Your verification OTP is: {otp}\n\n"
             "This OTP expires in 15 minutes."
         )
@@ -645,9 +645,9 @@ class AuthManager:
         try:
             self._send_email(
                 normalized_email,
-                "CureHelp+ temporary password",
+                "CureHelp temporary password",
                 (
-                    "We received a forgot password request for your CureHelp+ account.\n\n"
+                    "We received a forgot password request for your CureHelp account.\n\n"
                     f"Temporary password: {temp_password}\n\n"
                     "Use this temporary password to login, then change your password from profile settings."
                 ),

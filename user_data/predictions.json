@@ -206,6 +206,44 @@
         "severity": "nan"
       },
       "at": "2026-02-20T05:05:57Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 20.25,
+        "inputs": {
+          "Gender": "Male",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-19T13:12:35Z"
+    }
+  ],
+  "72500909-97c7-43fc-932f-627586f994f5": [
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 20.25,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-19T13:54:26Z"
     }
   ]
 }

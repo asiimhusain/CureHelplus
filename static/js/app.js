@@ -1,4 +1,4 @@
-/* CureHelp+ frontend controller */
+/* CureHelp frontend controller */
 
 const pages = {
   landing: document.getElementById("landing-page"),
@@ -43,18 +43,12 @@ const diseasesDropdownLabel = diseasesDropdownToggle?.querySelector(".goo-button
 const resourcesDropdownContainer = document.getElementById("landing-resources");
 const resourcesDropdownToggle = document.getElementById("resources-toggle");
 const resourcesDropdownMenu = document.getElementById("resources-menu");
-const contactFormTrigger = document.querySelector("[data-contact-popup='open']");
-const contactFormMenu = document.getElementById("contact-form-menu");
-const resourceContactForm = document.getElementById("resource-contact-form");
-const contactFormCloseButton = document.getElementById("contact-form-close");
-const resourceContactStatus = document.getElementById("resource-contact-status");
 const docsSectionTriggers = Array.from(document.querySelectorAll("[data-docs-section]"));
 const docsPopup = document.getElementById("docs-popup");
 const docsPopupClose = document.getElementById("docs-popup-close");
 const docsPopupBody = document.getElementById("docs-popup-body");
 const docsPopupMain = document.getElementById("docs-popup-main");
 const docsPopupSections = Array.from(document.querySelectorAll(".docs-popup-section"));
-const footerTip = document.getElementById("footer-tip");
 const medicalReportInput = document.getElementById("medical-report");
 const reportLoadingModal = document.getElementById("report-loading-modal");
 const loaderWrapper = document.getElementById("css3-spinner-svg-pulse-wrapper");
@@ -118,22 +112,15 @@ const profilePhotoFileInput = document.getElementById("profile-photo-file");
 const profilePhotoPreview = document.getElementById("profile-photo-preview");
 const historyImageModal = document.getElementById("history-image-modal");
 const historyImageClose = document.getElementById("history-image-close");
+const historyImageDelete = document.getElementById("history-image-delete");
+const historyImageDeleteStatus = document.getElementById("history-image-delete-status");
 const historyImagePreview = document.getElementById("history-image-preview");
 const pastHistoryFilters = Array.from(document.querySelectorAll(".past-history-filter"));
-const themeToggle = document.getElementById("theme-toggle");
 const rootElement = document.documentElement;
-const THEME_STORAGE_KEY = "curehelp-theme";
+let activeHistoryImagePath = "";
 const prefersDarkScheme = typeof window !== "undefined" && typeof window.matchMedia === "function"
   ? window.matchMedia("(prefers-color-scheme: dark)")
   : null;
-const themeMenu = document.getElementById("theme-menu");
-let isThemeMenuOpen = false;
-const landingVideo = document.querySelector(".video-embed");
-
-if (landingVideo) {
-  landingVideo.loop = true;
-  landingVideo.play().catch(() => {});
-}
 
 const FORM_CONSTRAINTS = {
   "patient-form": {
@@ -416,7 +403,7 @@ function updateResendOtpButtonState() {
 
   if (activeAuthMode !== "verify") {
     resendVerificationButton.disabled = false;
-    resendVerificationButton.textContent = "Resent OTP";
+    resendVerificationButton.textContent = "Resend OTP";
     return;
   }
 
@@ -427,7 +414,7 @@ function updateResendOtpButtonState() {
   }
 
   resendVerificationButton.disabled = false;
-  resendVerificationButton.textContent = "Resent OTP";
+  resendVerificationButton.textContent = "Resend OTP";
 }
 
 function clearResendOtpTimer() {
@@ -522,7 +509,6 @@ let historyInitialized = false;
 let isRestoringHistory = false;
 let isDiseasesDropdownOpen = false;
 let isResourcesDropdownOpen = false;
-let isContactFormPopupOpen = false;
 let isDocsPopupOpen = false;
 let isLoginPopupOpen = false;
 let shouldReopenResourcesMenu = false;
@@ -549,231 +535,19 @@ const REPORT_ALLOWED_MIME_TYPES = new Set([
 ]);
 const MAX_REPORT_SIZE_BYTES = 200 * 1024 * 1024;
 
-function getStoredTheme() {
-  try {
-    const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-    if (storedTheme === "light" || storedTheme === "dark") {
-      return storedTheme;
-    }
-  } catch (error) {
-    console.warn("Unable to read theme preference:", error);
-  }
-  return null;
-}
-
-function persistTheme(theme) {
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
-  } catch (error) {
-    console.warn("Unable to persist theme preference:", error);
-  }
-}
-
-function resetThemePreference() {
-  try {
-    localStorage.removeItem(THEME_STORAGE_KEY);
-  } catch (error) {
-    console.warn("Unable to clear theme preference:", error);
-  }
-  applyTheme(prefersDarkScheme?.matches ? "dark" : "light");
-}
-
-function resolveInitialTheme() {
-  const storedTheme = getStoredTheme();
-  if (storedTheme) {
-    return storedTheme;
-  }
-  return prefersDarkScheme?.matches ? "dark" : "light";
-}
-
-function reflectTheme(theme) {
-  if (!themeToggle) {
-    return;
-  }
-  const isDark = theme === "dark";
-  const nextLabel = isDark ? "Switch to light theme" : "Switch to dark theme";
-  themeToggle.setAttribute("aria-pressed", String(isDark));
-  themeToggle.setAttribute("aria-label", nextLabel);
-  themeToggle.setAttribute("title", nextLabel);
-  themeToggle.dataset.theme = theme;
-  themeToggle.classList.toggle("is-dark", isDark);
-}
-
-function applyTheme(theme) {
-  const resolvedTheme = theme === "dark" ? "dark" : "light";
-  rootElement.dataset.theme = resolvedTheme;
-  if (document.body) {
-    document.body.dataset.theme = resolvedTheme;
-  }
-  reflectTheme(resolvedTheme);
-}
-
-function closeThemeMenu(options = {}) {
-  if (!isThemeMenuOpen || !themeMenu) {
-    return;
-  }
-  themeMenu.classList.remove("show");
-  themeMenu.style.left = "";
-  themeMenu.style.top = "";
-  isThemeMenuOpen = false;
-  themeToggle?.setAttribute("aria-expanded", "false");
-  if (options.focusToggle) {
-    themeToggle?.focus({ preventScroll: true });
-  }
-}
-
-function openThemeMenu(position = {}) {
-  if (!themeMenu || !themeToggle) {
-    return;
-  }
-
-  closeThemeMenu();
-
-  themeMenu.classList.add("show");
-  themeMenu.style.left = "0px";
-  themeMenu.style.top = "0px";
-
-  const menuRect = themeMenu.getBoundingClientRect();
-  const toggleRect = themeToggle.getBoundingClientRect();
-  const margin = 8;
-  let left;
-  let top;
-
-  if (typeof position.x === "number" && typeof position.y === "number") {
-    left = position.x;
-    top = position.y + margin;
-  } else {
-    left = toggleRect.left;
-    top = toggleRect.bottom + margin;
-  }
-
-  const maxLeft = window.innerWidth - menuRect.width - margin;
-  const maxTop = window.innerHeight - menuRect.height - margin;
-  left = Math.max(margin, Math.min(maxLeft, left));
-  top = Math.max(margin, Math.min(maxTop, top));
-
-  themeMenu.style.left = `${left}px`;
-  themeMenu.style.top = `${top}px`;
-
-  themeToggle.setAttribute("aria-expanded", "true");
-  isThemeMenuOpen = true;
-
-  window.requestAnimationFrame(() => {
-    themeMenu.querySelector("button")?.focus({ preventScroll: true });
-  });
-}
-
-function isWithinThemeControls(target) {
-  if (!target) {
-    return false;
-  }
-  if (themeToggle && themeToggle.contains(target)) {
-    return true;
-  }
-  if (themeMenu && themeMenu.contains(target)) {
-    return true;
-  }
-  return false;
-}
-
-function handleThemeControlsPointerDown(event) {
-  if (!isThemeMenuOpen) {
-    return;
-  }
-
-  const target = event.target;
-  if (!isWithinThemeControls(target)) {
-    closeThemeMenu();
-  }
-}
-
-function handleThemeControlsKeydown(event) {
-  if (event.key === "Escape" && isThemeMenuOpen) {
-    event.preventDefault();
-    closeThemeMenu({ focusToggle: true });
-  }
-}
-
-function handleThemeControlsFocusIn(event) {
-  if (!isThemeMenuOpen) {
-    return;
-  }
-
-  if (!isWithinThemeControls(event.target)) {
-    closeThemeMenu();
-  }
+function applyTheme(isDark) {
+  const theme = isDark ? "dark" : "light";
+  rootElement.dataset.theme = theme;
+  if (document.body) document.body.dataset.theme = theme;
 }
 
 function initializeTheme() {
-  applyTheme(resolveInitialTheme());
-
-  if (themeToggle) {
-    themeToggle.setAttribute("aria-expanded", "false");
-
-    themeToggle.addEventListener("click", () => {
-      closeThemeMenu();
-      const currentTheme = rootElement.dataset.theme === "dark" ? "dark" : "light";
-      const nextTheme = currentTheme === "dark" ? "light" : "dark";
-      applyTheme(nextTheme);
-      persistTheme(nextTheme);
-    });
-
-    themeToggle.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-      openThemeMenu({ x: event.clientX, y: event.clientY });
-    });
-
-    themeToggle.addEventListener("keydown", (event) => {
-      const key = event.key;
-      const openViaKeyboard =
-        key === "ArrowDown" ||
-        key === "ContextMenu" ||
-        (key === "F10" && event.shiftKey) ||
-        (key === "Enter" && event.altKey);
-      if (openViaKeyboard) {
-        event.preventDefault();
-        openThemeMenu();
-      }
-    });
-  }
-
-  if (themeMenu) {
-    themeMenu.addEventListener("click", (event) => {
-      const actionButton = event.target?.closest("button[data-theme-action]");
-      if (!actionButton) {
-        return;
-      }
-
-      const { themeAction } = actionButton.dataset;
-      if (themeAction === "system") {
-        resetThemePreference();
-        closeThemeMenu({ focusToggle: true });
-      }
-    });
-  }
-
-  if (prefersDarkScheme) {
-    const handleSystemThemeChange = (event) => {
-      const storedTheme = getStoredTheme();
-      if (storedTheme) {
-        return;
-      }
-      applyTheme(event.matches ? "dark" : "light");
-      closeThemeMenu();
-    };
-
-    if (typeof prefersDarkScheme.addEventListener === "function") {
-      prefersDarkScheme.addEventListener("change", handleSystemThemeChange);
-    } else if (typeof prefersDarkScheme.addListener === "function") {
-      prefersDarkScheme.addListener(handleSystemThemeChange);
-    }
-  }
-
-  if (themeToggle || themeMenu) {
-    document.addEventListener("pointerdown", handleThemeControlsPointerDown);
-    document.addEventListener("keydown", handleThemeControlsKeydown);
-    document.addEventListener("focusin", handleThemeControlsFocusIn);
-    window.addEventListener("resize", closeThemeMenu);
+  applyTheme(Boolean(prefersDarkScheme?.matches));
+  const handleSystemThemeChange = (event) => applyTheme(event.matches);
+  if (typeof prefersDarkScheme?.addEventListener === "function") {
+    prefersDarkScheme.addEventListener("change", handleSystemThemeChange);
+  } else if (typeof prefersDarkScheme?.addListener === "function") {
+    prefersDarkScheme.addListener(handleSystemThemeChange);
   }
 }
 
@@ -1461,32 +1235,11 @@ function toggleResourcesDropdown() {
   }
 }
 
-function openContactFormPopup() {
-  if (!contactFormMenu) return;
-  closeResourcesDropdown();
-  contactFormMenu.classList.remove("hidden");
-  isContactFormPopupOpen = true;
-}
-
-function closeContactFormPopup() {
-  if (!contactFormMenu) return;
-  contactFormMenu.classList.add("hidden");
-  isContactFormPopupOpen = false;
-}
-
-function toggleContactFormPopup() {
-  if (!contactFormMenu) return;
-  if (isContactFormPopupOpen) {
-    closeContactFormPopup();
-  } else {
-    openContactFormPopup();
-  }
-}
-
+let authOpener;
 function openLoginPopup() {
   if (!pages.patient || isLoginPopupOpen) return;
+  authOpener = document.activeElement?.closest(".landing-header, #landing-page") ? document.activeElement : startButton;
   closeResourcesDropdown();
-  closeContactFormPopup();
   closeDocsPopup({ returnFocus: false });
   lockBodyScroll();
   pages.patient.hidden = false;
@@ -1494,9 +1247,7 @@ function openLoginPopup() {
   pages.patient.classList.add("active");
   document.body.classList.add("login-popup-open");
   isLoginPopupOpen = true;
-  authEmailInput?.focus?.({ preventScroll: true });
-  updateThemeToggleVisibility("landing");
-  updateFooterTipVisibility("landing");
+  pages.patient.querySelector("[data-auth-only]:not(.hidden) input")?.focus({ preventScroll: true });
 }
 
 function closeLoginPopup({ returnFocus = false } = {}) {
@@ -1515,10 +1266,8 @@ function closeLoginPopup({ returnFocus = false } = {}) {
   document.body.classList.remove("login-popup-open");
   isLoginPopupOpen = false;
   unlockBodyScroll();
-  updateThemeToggleVisibility("landing");
-  updateFooterTipVisibility("landing");
   if (returnFocus) {
-    startButton?.focus?.({ preventScroll: true });
+    authOpener?.focus({ preventScroll: true });
   }
 }
 
@@ -1528,8 +1277,6 @@ function openDocsPopup(sectionKey = "overview") {
   docsPopup.hidden = false;
   docsPopup.classList.add("open");
   isDocsPopupOpen = true;
-  updateThemeToggleVisibility(getCurrentAppState().page);
-  updateFooterTipVisibility(getCurrentAppState().page);
 
   if (docsPopupMain) {
     docsPopupMain.scrollTop = 0;
@@ -1550,8 +1297,6 @@ function closeDocsPopup({ returnFocus = false } = {}) {
   docsPopup.classList.remove("open");
   docsPopup.hidden = true;
   isDocsPopupOpen = false;
-  updateThemeToggleVisibility(getCurrentAppState().page);
-  updateFooterTipVisibility(getCurrentAppState().page);
   unlockBodyScroll();
 
   if (returnFocus) {
@@ -1699,36 +1444,6 @@ function closeChatbotModal({ returnFocus = false } = {}) {
   }
 }
 
-function updateThemeToggleVisibility(activePage) {
-  if (!themeToggle) {
-    return;
-  }
-  const isLanding = activePage === "landing" && !isDocsPopupOpen && !isLoginPopupOpen;
-  if (!isLanding) {
-    closeThemeMenu();
-  }
-  themeToggle.hidden = !isLanding;
-  themeToggle.style.display = isLanding ? "" : "none";
-  themeToggle.setAttribute("aria-hidden", isLanding ? "false" : "true");
-  themeToggle.tabIndex = isLanding ? 0 : -1;
-  themeToggle.disabled = !isLanding;
-  if (themeMenu && !isLanding) {
-    themeMenu.hidden = true;
-  } else if (themeMenu && isLanding && themeMenu.hidden) {
-    themeMenu.hidden = false;
-  }
-}
-
-function updateFooterTipVisibility(activePage) {
-  if (!footerTip) {
-    return;
-  }
-  const isLanding = activePage === "landing" && !isDocsPopupOpen && !isLoginPopupOpen;
-  footerTip.hidden = !isLanding;
-  footerTip.style.display = isLanding ? "" : "none";
-  footerTip.setAttribute("aria-hidden", isLanding ? "false" : "true");
-}
-
 function showPage(key, { recordHistory = true } = {}) {
   if (key === "landing" && state.auth.authenticated) {
     key = "dashboard";
@@ -1745,7 +1460,6 @@ function showPage(key, { recordHistory = true } = {}) {
   }
   if (key !== "landing") {
     closeResourcesDropdown();
-    closeContactFormPopup();
     closeLoginPopup();
   }
   if (chatbotLauncher) {
@@ -1756,8 +1470,6 @@ function showPage(key, { recordHistory = true } = {}) {
       chatbotLauncher.setAttribute("aria-expanded", "false");
     }
   }
-  updateThemeToggleVisibility(key);
-  updateFooterTipVisibility(key);
   setSessionValue("currentPage", key);
   if (recordHistory) {
     const { tab } = getCurrentAppState();
@@ -1929,6 +1641,36 @@ function getFormData(form) {
   return data;
 }
 
+let plotlyLoadPromise = null;
+
+function ensurePlotlyLoaded() {
+  if (window.Plotly) return Promise.resolve(window.Plotly);
+  if (plotlyLoadPromise) return plotlyLoadPromise;
+
+  plotlyLoadPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.plot.ly/plotly-2.27.0.min.js";
+    script.async = true;
+    script.onload = () => {
+      if (window.Plotly) {
+        resolve(window.Plotly);
+      } else {
+        script.remove();
+        plotlyLoadPromise = null;
+        reject(new Error("Chart library loaded without initializing."));
+      }
+    };
+    script.onerror = () => {
+      script.remove();
+      plotlyLoadPromise = null;
+      reject(new Error("Unable to load dashboard charts."));
+    };
+    document.head.appendChild(script);
+  });
+
+  return plotlyLoadPromise;
+}
+
 function buildBarChart(container, disease, inputs = {}, normals = {}) {
   // Determine gender context from profile or provided inputs
   const rawGender = (state?.profile?.gender || inputs?.Gender || "").toString();
@@ -2036,7 +1778,7 @@ function fileToDataUrl(file) {
   });
 }
 
-function renderRiskView(targetId, payload) {
+async function renderRiskView(targetId, payload) {
   const container = document.getElementById(targetId);
   if (!container) return;
 
@@ -2088,8 +1830,8 @@ function renderRiskView(targetId, payload) {
     </div>
   `;
   const meterLabel = isLungsImagePrediction
-    ? `Confidence • ${probabilityValue.toFixed(1)}%`
-    : `${badge.text} Risk • ${probabilityValue.toFixed(1)}%`;
+    ? `Confidence â€¢ ${probabilityValue.toFixed(1)}%`
+    : `${badge.text} Risk â€¢ ${probabilityValue.toFixed(1)}%`;
   const leftColumnMarkup = isLungsImagePrediction
     ? `<div class="chart-box">${lungsMarkup}</div>`
     : `<div class="chart-box"><div id="${barId}"></div></div>`;
@@ -2125,6 +1867,16 @@ function renderRiskView(targetId, payload) {
     </div>
   `;
 
+  try {
+    await ensurePlotlyLoaded();
+  } catch (error) {
+    console.warn("Unable to render prediction charts", error);
+    const gaugeContainer = document.getElementById(gaugeId);
+    if (gaugeContainer) gaugeContainer.textContent = "Chart unavailable.";
+    return;
+  }
+
+  if (!container.isConnected || !document.getElementById(gaugeId)) return;
   if (!isLungsImagePrediction) {
     buildBarChart(barId, disease, inputs || {}, normal_values || state.normals[disease?.toLowerCase()] || {});
   }
@@ -2192,7 +1944,7 @@ async function submitPrediction(form, url, resultId) {
     state.predictions = state.predictions || {};
     const diseaseKey = (payload.disease || "").toLowerCase() || resultId;
     state.predictions[diseaseKey] = payload;
-    renderRiskView(resultId, payload);
+    await renderRiskView(resultId, payload);
     hidePanelInputs(resultId);
     await loaderDelay.finish();
     panel?.classList.remove("loader-hidden");
@@ -2255,7 +2007,7 @@ async function submitPneumoniaPrediction() {
 
     state.predictions = state.predictions || {};
     state.predictions.pneumonia = payload;
-    renderRiskView(resultId, payload);
+    await renderRiskView(resultId, payload);
     hidePanelInputs(resultId);
     await loaderDelay.finish();
     panel?.classList.remove("loader-hidden");
@@ -2318,7 +2070,7 @@ async function submitTuberculosisPrediction() {
 
     state.predictions = state.predictions || {};
     state.predictions.tuberculosis = payload;
-    renderRiskView(resultId, payload);
+    await renderRiskView(resultId, payload);
     hidePanelInputs(resultId);
     await loaderDelay.finish();
     panel?.classList.remove("loader-hidden");
@@ -2384,7 +2136,7 @@ function showChatTyping() {
       <span></span>
       <span></span>
     </span>
-    <span class="sr-only">Assistant is typing…</span>
+    <span class="sr-only">Assistant is typingâ€¦</span>
   `;
   chatHistory.appendChild(bubble);
   chatTypingIndicator = bubble;
@@ -2482,7 +2234,7 @@ function renderProfileCard(profile, currentProfileId = state.profile?.id) {
   const ageGenderParts = [];
   if (profile.age) ageGenderParts.push(`Age ${profile.age}`);
   if (profile.gender) ageGenderParts.push(String(profile.gender));
-  const ageGender = ageGenderParts.join(" • ") || "Basic details unavailable";
+  const ageGender = ageGenderParts.join(" â€¢ ") || "Basic details unavailable";
 
   const updatedAt = profile.last_updated || profile.created_at || "-";
   const rawProfileId = String(profile.id || "").trim();
@@ -2550,7 +2302,7 @@ function renderConsultantCard(item, { isDoctor = false, isHospital = false, imag
     const callLinkMarkup = callTarget
       ? `
       <a href="tel:${callTarget}" class="hospital-call-link" aria-label="Call ${hospitalName}" title="Call ${hospitalName}">
-        <span aria-hidden="true">📞</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.14 4.18 2 2 0 0 1 4.13 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.28a2 2 0 0 1 2.11-.45c.9.34 1.84.58 2.8.7A2 2 0 0 1 22 16.92Z" /></svg>
       </a>
     `
       : "";
@@ -2585,7 +2337,7 @@ function renderConsultantCard(item, { isDoctor = false, isHospital = false, imag
   const callLinkMarkup = callTarget
     ? `
       <a href="tel:${callTarget}" class="doctor-call-link" aria-label="Call ${doctorName}" title="Call ${doctorName}">
-        <span aria-hidden="true">📞</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.14 4.18 2 2 0 0 1 4.13 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.28a2 2 0 0 1 2.11-.45c.9.34 1.84.58 2.8.7A2 2 0 0 1 22 16.92Z" /></svg>
       </a>
     `
     : "";
@@ -2815,11 +2567,11 @@ function setAuthInlineStatus(message = "", { isError = false, autoHideMs = 0 } =
 
 function getAuthSubmitLabel(mode) {
   const submitMap = {
-    login: "LOGIN",
-    signup: "SIGNUP",
-    verify: "VERIFY OTP",
-    forgot: "SEND RESET LINK",
-    reset: "RESET PASSWORD",
+    login: "Log in",
+    signup: "Sign up",
+    verify: "Verify OTP",
+    forgot: "Send reset link",
+    reset: "Reset password",
   };
   return submitMap[mode] || submitMap.login;
 }
@@ -2960,11 +2712,11 @@ function setAuthMode(mode, options = {}) {
   });
 
   const titleMap = {
-    login: "Welcome Back",
-    signup: "Create Your Account",
+    login: "Welcome back",
+    signup: "Create your account",
     verify: "Verify OTP",
-    forgot: "Forgot Password",
-    reset: "Reset Password",
+    forgot: "Forgot password",
+    reset: "Reset password",
   };
 
   const titleElement = document.getElementById("patient-login-title");
@@ -2974,11 +2726,15 @@ function setAuthMode(mode, options = {}) {
   }
 
   if (authEmailLabel) {
-    authEmailLabel.textContent = nextMode === "login" ? "Email or Username" : "Email";
+    authEmailLabel.textContent = nextMode === "login" ? "Email or username" : "Email";
   }
 
   if (authEmailInput) {
     authEmailInput.placeholder = nextMode === "login" ? "Enter email or username" : "Enter email";
+  }
+  if (authPasswordInput) {
+    authPasswordInput.autocomplete = nextMode === "signup" ? "new-password" : "current-password";
+    authPasswordInput.placeholder = nextMode === "signup" ? "At least 8 characters" : "Enter password";
   }
 
   setAuthSubmitLabel(getAuthSubmitLabel(nextMode));
@@ -2995,6 +2751,10 @@ function setAuthMode(mode, options = {}) {
     }
   });
 
+  if (isLoginPopupOpen) {
+    const field = nextMode === "verify" ? authOtpInput : pages.patient.querySelector("[data-auth-only]:not(.hidden) input");
+    field?.focus();
+  }
   if (!preserveStatus) {
     setAuthInlineStatus("");
   }
@@ -3138,10 +2898,19 @@ function applyDiseaseInputs(formId, inputData = {}) {
 function closeHistoryImageModal() {
   if (historyImageModal) historyImageModal.hidden = true;
   if (historyImagePreview) historyImagePreview.src = "";
+  activeHistoryImagePath = "";
+  if (historyImageDelete) {
+    historyImageDelete.disabled = false;
+    historyImageDelete.textContent = "Delete image";
+  }
+  if (historyImageDeleteStatus) historyImageDeleteStatus.textContent = "";
 }
 
 function openHistoryImageModal(imagePath) {
   if (!historyImageModal || !historyImagePreview || !imagePath) return;
+  activeHistoryImagePath = imagePath;
+  if (historyImageDelete) historyImageDelete.disabled = false;
+  if (historyImageDeleteStatus) historyImageDeleteStatus.textContent = "";
   historyImagePreview.src = imagePath;
   historyImageModal.hidden = false;
 }
@@ -3220,7 +2989,15 @@ function renderPastHealthInputs(entries = []) {
     const imageItems = cardEntries
       .filter((entry) => String(entry?.image_path || "").trim())
       .slice(0, 12)
-      .map((entry) => `<img src="${entry.image_path}" alt="${card.title} X-ray" class="history-xray-thumb" data-history-image="${entry.image_path}" />`)
+      .map((entry) => `
+        <div class="history-xray-item">
+          <img src="${entry.image_path}" alt="${card.title} X-ray" class="history-xray-thumb" data-history-image="${entry.image_path}" />
+          <button type="button" class="history-xray-delete" data-delete-history-image="${entry.image_path}" aria-label="Delete X-ray image" title="Delete image">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" /></svg>
+          </button>
+          <span class="history-xray-delete-status" role="status"></span>
+        </div>
+      `)
       .join("");
 
     return `
@@ -3243,7 +3020,15 @@ function renderPastHealthInputs(entries = []) {
 
   const xrayImageMarkup = xrayImages
     .slice(0, 50)
-    .map((path) => `<img src="${path}" alt="X-ray image" class="history-xray-thumb" data-history-image="${path}" />`)
+    .map((path) => `
+      <div class="history-xray-item">
+        <img src="${path}" alt="X-ray image" class="history-xray-thumb" data-history-image="${path}" />
+        <button type="button" class="history-xray-delete" data-delete-history-image="${path}" aria-label="Delete X-ray image" title="Delete image">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" /></svg>
+        </button>
+        <span class="history-xray-delete-status" role="status"></span>
+      </div>
+    `)
     .join("");
 
   pastHealthInputsList.innerHTML = `
@@ -3280,9 +3065,37 @@ function renderPastHealthInputs(entries = []) {
       openHistoryImageModal(imagePath);
     });
   });
+
+  pastHealthInputsList.querySelectorAll("[data-delete-history-image]").forEach((button) => {
+    button.addEventListener("click", async (event) => {
+      event.stopPropagation();
+      const imagePath = button.getAttribute("data-delete-history-image") || "";
+      if (!imagePath || !window.confirm("Delete this X-ray image from your history? This cannot be undone.")) return;
+
+      const item = button.closest(".history-xray-item");
+      const status = item?.querySelector(".history-xray-delete-status");
+      button.disabled = true;
+
+      try {
+        const response = await fetch("/api/dashboard/xray-image", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image_path: imagePath }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.success) {
+          throw new Error(payload.error || "Unable to delete the X-ray image.");
+        }
+        await loadUserDashboardOverview();
+      } catch (error) {
+        if (status) status.textContent = error.message || "Unable to delete the X-ray image.";
+        button.disabled = false;
+      }
+    });
+  });
 }
 
-function hydrateUserDashboard(overview = {}) {
+async function hydrateUserDashboard(overview = {}) {
   const summary = overview.summary || {};
   const profile = summary.profile || {};
   const charts = overview.charts || {};
@@ -3391,7 +3204,7 @@ function hydrateUserDashboard(overview = {}) {
           .map(
             (entry) => `
             <div class="profile-card">
-              <button type="button" class="report-remove-button" data-report-id="${entry.id || ""}" aria-label="Remove report">×</button>
+              <button type="button" class="report-remove-button" data-report-id="${entry.id || ""}" aria-label="Remove report">Ã—</button>
               <h4>${entry.name || "Report"}</h4>
               <p class="muted">Status: ${entry.status || "-"}</p>
               <p class="muted">Type: ${entry.type || "-"}</p>
@@ -3425,6 +3238,18 @@ function hydrateUserDashboard(overview = {}) {
 
   renderPastHealthInputs(healthHistory);
 
+  try {
+    await ensurePlotlyLoaded();
+  } catch (error) {
+    console.warn("Unable to render dashboard charts", error);
+    ["user-progress-bar-chart", "user-prediction-donut-chart", "user-prediction-timeline-chart"]
+      .forEach((id) => {
+        const chart = document.getElementById(id);
+        if (chart) chart.textContent = "Chart unavailable.";
+      });
+    return;
+  }
+
   const barData = Array.isArray(charts.bar) ? charts.bar : [];
   const donutData = Array.isArray(charts.donut) ? charts.donut : [];
 
@@ -3448,7 +3273,6 @@ function hydrateUserDashboard(overview = {}) {
   const statFullForms = stats.map((item) => item.full);
 
   if (document.getElementById("user-progress-bar-chart")) {
-    Plotly.purge("user-progress-bar-chart");
     Plotly.react(
       "user-progress-bar-chart",
       [
@@ -3509,7 +3333,6 @@ function hydrateUserDashboard(overview = {}) {
   }
 
   if (document.getElementById("user-prediction-donut-chart")) {
-    Plotly.purge("user-prediction-donut-chart");
     Plotly.react(
       "user-prediction-donut-chart",
       [
@@ -3561,7 +3384,6 @@ function hydrateUserDashboard(overview = {}) {
   }
 
   if (document.getElementById("user-prediction-timeline-chart")) {
-    Plotly.purge("user-prediction-timeline-chart");
     const traces = timelineSeries
       .filter((series) => Array.isArray(series?.points) && series.points.length > 0)
       .map((series) => ({
@@ -3638,7 +3460,7 @@ async function loadUserDashboardOverview(force = true, options = {}) {
   try {
     const now = Date.now();
     if (!force && dashboardOverviewCache && (now - dashboardOverviewCacheAt) < DASHBOARD_OVERVIEW_CACHE_TTL_MS) {
-      hydrateUserDashboard(dashboardOverviewCache);
+      await hydrateUserDashboard(dashboardOverviewCache);
       return;
     }
 
@@ -3655,7 +3477,7 @@ async function loadUserDashboardOverview(force = true, options = {}) {
         }
         dashboardOverviewCache = payload;
         dashboardOverviewCacheAt = Date.now();
-        hydrateUserDashboard(payload);
+        await hydrateUserDashboard(payload);
       })();
 
     await dashboardOverviewRequest;
@@ -3710,14 +3532,14 @@ async function enterDashboard(tabName, { recordHistory = true } = {}) {
   await handleTabChange(targetTab);
 }
 
-async function restorePageState() {
+async function restorePageState(profileRequest = fetchCurrentProfile()) {
   const storedPage = getSessionValue("currentPage");
   let storedTab = getSessionValue("currentTab") || "diabetes";
   if (storedTab === "assistant") {
     storedTab = "diabetes";
     setSessionValue("currentTab", storedTab);
   }
-  const profile = await fetchCurrentProfile();
+  const profile = await profileRequest;
 
   if (state.auth.authenticated) {
     await enterDashboard(storedTab === "landing" ? "diabetes" : storedTab, { recordHistory: false });
@@ -3896,11 +3718,13 @@ function bindEvents() {
   authPasswordEyeButton?.addEventListener("click", () => {
     if (!authPasswordInput) return;
     authPasswordInput.type = authPasswordInput.type === "password" ? "text" : "password";
+    authPasswordEyeButton.setAttribute("aria-label", authPasswordInput.type === "text" ? "Hide password" : "Show password");
   });
 
   authNewPasswordEyeButton?.addEventListener("click", () => {
     if (!authNewPasswordInput) return;
     authNewPasswordInput.type = authNewPasswordInput.type === "password" ? "text" : "password";
+    authNewPasswordEyeButton.setAttribute("aria-label", authNewPasswordInput.type === "text" ? "Hide password" : "Show password");
   });
 
   forgotPasswordButton?.addEventListener("click", () => setAuthMode("forgot"));
@@ -4010,47 +3834,6 @@ function bindEvents() {
       closeResourcesDropdown();
     });
   }
-
-  contactFormTrigger?.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    toggleContactFormPopup();
-  });
-
-  contactFormCloseButton?.addEventListener("click", () => {
-    closeContactFormPopup();
-  });
-
-  resourceContactForm?.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const submitButton = resourceContactForm.querySelector(".resource-contact-submit");
-    if (submitButton instanceof HTMLButtonElement) {
-      const defaultLabel = submitButton.dataset.defaultLabel || submitButton.textContent || "Send Request";
-      submitButton.dataset.defaultLabel = defaultLabel;
-      submitButton.textContent = "✓";
-      submitButton.disabled = true;
-
-      window.setTimeout(() => {
-        resourceContactForm.reset();
-        resourceContactStatus.textContent = "";
-        closeContactFormPopup();
-        submitButton.textContent = defaultLabel;
-        submitButton.disabled = false;
-      }, 700);
-      return;
-    }
-
-    resourceContactForm.reset();
-    resourceContactStatus.textContent = "";
-    closeContactFormPopup();
-  });
-
-  document.addEventListener("click", (event) => {
-    if (!isContactFormPopupOpen) return;
-    if (contactFormTrigger?.contains(event.target)) return;
-    if (contactFormMenu?.contains(event.target)) return;
-    closeContactFormPopup();
-  });
 
   docsSectionTriggers.forEach((trigger) => {
     trigger.addEventListener("click", (event) => {
@@ -4164,11 +3947,6 @@ function bindEvents() {
 
     if (isResourcesDropdownOpen) {
       closeResourcesDropdown();
-      handled = true;
-    }
-
-    if (isContactFormPopupOpen) {
-      closeContactFormPopup();
       handled = true;
     }
 
@@ -4491,6 +4269,36 @@ function bindEvents() {
   });
 
   historyImageClose?.addEventListener("click", () => closeHistoryImageModal());
+  historyImageDelete?.addEventListener("click", async () => {
+    const imagePath = activeHistoryImagePath;
+    if (!imagePath || !window.confirm("Delete this X-ray image from your history? This cannot be undone.")) return;
+
+    historyImageDelete.disabled = true;
+    historyImageDelete.textContent = "Deleting...";
+    if (historyImageDeleteStatus) historyImageDeleteStatus.textContent = "";
+
+    try {
+      const response = await fetch("/api/dashboard/xray-image", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image_path: imagePath }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error || "Unable to delete the X-ray image.");
+      }
+
+      closeHistoryImageModal();
+      await loadUserDashboardOverview();
+    } catch (error) {
+      if (historyImageDeleteStatus) historyImageDeleteStatus.textContent = error.message || "Unable to delete the X-ray image.";
+    } finally {
+      if (activeHistoryImagePath && historyImageDelete) {
+        historyImageDelete.disabled = false;
+        historyImageDelete.textContent = "Delete image";
+      }
+    }
+  });
   historyImageModal?.addEventListener("click", (event) => {
     if (event.target === historyImageModal || event.target.classList?.contains("history-image-backdrop")) {
       closeHistoryImageModal();
@@ -4601,7 +4409,6 @@ function bindEvents() {
 
     closeDiseasesDropdown();
     closeResourcesDropdown();
-    closeContactFormPopup();
     closeDocsPopup();
     closeLoginPopup();
 
@@ -4666,7 +4473,9 @@ function bindEvents() {
       applyAdminReturnToken(returnTo);
     }
 
-    await fetchConfig();
+    const configRequest = fetchConfig();
+    const profileRequest = fetchCurrentProfile();
+    await configRequest;
     bindEvents();
     initializeFormConstraints();
     setAuthMode(resetToken ? "reset" : "login");
@@ -4689,7 +4498,6 @@ function bindEvents() {
       openLoginPopup();
     }
     enhanceFormSubmitButtons();
-    setupGooButton(startButton);
     tabButtons.forEach((button) => setupGooButton(button));
     if (diseasesDropdownToggle) {
       setupGooButton(diseasesDropdownToggle);
@@ -4701,7 +4509,7 @@ function bindEvents() {
     if (defaultConsultantTab) {
       activateConsultantView(defaultConsultantTab);
     }
-    await restorePageState();
+    await restorePageState(profileRequest);
     if (shouldReopenResourcesMenu && getSessionValue("currentPage") === "landing") {
       openResourcesDropdown();
     }
@@ -4710,31 +4518,3 @@ function bindEvents() {
     document.body?.classList.remove("app-booting");
   }
 })();
-
-const footerTypingText = document.getElementById("footer-typing-text");
-
-if (footerTypingText) {
-  const footerTips = [
-    "Verify uploaded lab values and vitals before auto-triage, then summarize key outliers so clinicians can review the most urgent risks first.",
-    "Confirm patient contact details and demographics early, so follow-ups, alerts, and referrals reach the right person without delays or rework.",
-    "Use consistent symptom scoring across visits to compare trends, detect escalation sooner, and align handoffs with clinical expectations.",
-    "Upload prior reports or histories with intake to speed screening, reduce duplicate questions, and deliver a clearer summary to the care team.",
-    "Flag high-risk vitals immediately, annotate possible causes, and prioritize next steps to keep urgent cases moving through the workflow.",
-  ];
-
-  const TIP_INTERVAL = 7000;
-  let index = 0;
-
-  const showTip = (tip) => {
-    footerTypingText.classList.remove("tip-slide");
-    void footerTypingText.offsetWidth;
-    footerTypingText.textContent = tip;
-    footerTypingText.classList.add("tip-slide");
-  };
-
-  showTip(footerTips[index]);
-  window.setInterval(() => {
-    index = (index + 1) % footerTips.length;
-    showTip(footerTips[index]);
-  }, TIP_INTERVAL);
-}

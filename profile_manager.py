@@ -1,4 +1,4 @@
-"""Profile persistence utilities for the Flask version of CureHelp+."""
+"""Profile persistence utilities for the Flask version of CureHelp."""
 
 from __future__ import annotations
 

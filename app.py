@@ -1,4 +1,4 @@
-"""Flask application entry point for the CureHelp+ medical assistant."""
+"""Flask application entry point for the CureHelp medical assistant."""
 from __future__ import annotations
 
 import os
@@ -611,7 +611,6 @@ def _anemia_normals(gender: str) -> Dict[str, float]:
 
 AUTH_EXEMPT_ENDPOINTS = {
     "index",
-    "blog_page",
     "get_config",
     "verify_email",
     "get_auth_status",
@@ -702,11 +701,6 @@ def index() -> str:
     return render_template("index.html")
 
 
-@app.route("/blog")
-def blog_page() -> str:
-    return render_template("blog.html")
-
-
 @app.route("/uploads/<path:subpath>", methods=["GET"])
 @_require_auth
 def serve_upload(subpath: str):
@@ -755,13 +749,19 @@ def _google_is_configured() -> bool:
     return bool(_google_client_id() and _google_client_secret())
 
 
-def _google_request_json(url: str, method: str = "GET", data: Dict[str, Any] | None = None) -> Dict[str, Any]:
+def _google_request_json(
+    url: str,
+    method: str = "GET",
+    data: Dict[str, Any] | None = None,
+    extra_headers: Dict[str, str] | None = None,
+) -> Dict[str, Any]:
     encoded_data = None
     headers = {}
 
     if data is not None:
         encoded_data = urlencode(data).encode("utf-8")
         headers["Content-Type"] = "application/x-www-form-urlencoded"
+    headers.update(extra_headers or {})
 
     request = Request(url=url, data=encoded_data, method=method, headers=headers)
     try:
@@ -843,8 +843,21 @@ def google_auth_callback():
         if str(token_info.get("aud") or "") != _google_client_id():
             return redirect(url_for("index", google_auth="audience_error"))
 
-        email = (token_info.get("email") or "").strip().lower()
-        email_verified = str(token_info.get("email_verified") or "").lower() == "true"
+        google_profile = dict(token_info)
+        access_token = str(token_payload.get("access_token") or "").strip()
+        if access_token:
+            try:
+                userinfo = _google_request_json(
+                    "https://openidconnect.googleapis.com/v1/userinfo",
+                    extra_headers={"Authorization": f"Bearer {access_token}"},
+                )
+                if userinfo.get("sub") and userinfo.get("sub") == token_info.get("sub"):
+                    google_profile.update(userinfo)
+            except Exception:
+                logger.warning("Unable to fetch Google user profile details; using ID token claims.")
+
+        email = (google_profile.get("email") or token_info.get("email") or "").strip().lower()
+        email_verified = str(google_profile.get("email_verified") or token_info.get("email_verified") or "").lower() == "true"
         if not email or not email_verified:
             return redirect(url_for("index", google_auth="email_error"))
 
@@ -853,8 +866,35 @@ def google_auth_callback():
             return redirect(url_for("index", google_auth="signin_error"))
 
         user = auth_result.user or {}
+        user_id = str(user.get("id") or "")
+        if user_id:
+            existing_profile = user_data_store.get_user_profile(user_id)
+            if not isinstance(existing_profile, dict):
+                existing_profile = {}
+
+            google_name = str(
+                google_profile.get("name")
+                or " ".join(
+                    part
+                    for part in (
+                        str(google_profile.get("given_name") or "").strip(),
+                        str(google_profile.get("family_name") or "").strip(),
+                    )
+                    if part
+                )
+            ).strip()
+            google_picture = str(google_profile.get("picture") or "").strip()
+            profile_updates = {}
+            if google_name and not str(existing_profile.get("name") or "").strip():
+                profile_updates["name"] = google_name
+            if google_picture and not str(existing_profile.get("photo_path") or "").strip():
+                profile_updates["photo_path"] = google_picture
+            if profile_updates:
+                saved_profile = user_data_store.set_user_profile(user_id, profile_updates)
+                _sync_auth_profile_to_patients(user_id, saved_profile)
+
         session_row = auth_manager.create_session(
-            user_id=str(user.get("id")),
+            user_id=user_id,
             user_agent=request.headers.get("User-Agent", ""),
             ip_address=request.headers.get("X-Forwarded-For", request.remote_addr or ""),
         )
@@ -1251,6 +1291,57 @@ def delete_auth_report(report_id: str):
     removed_path = str((removed or {}).get("path") or "").strip()
     if removed_path:
         _delete_upload_if_exists(removed_path)
+
+    return jsonify({"success": True})
+
+
+@app.route("/api/dashboard/xray-image", methods=["DELETE"])
+@_require_auth
+def delete_dashboard_xray_image():
+    payload = request.get_json(silent=True) or {}
+    requested_path = str(payload.get("image_path") or "").strip()
+    user_id = str(session.get("auth_user_id") or "")
+    path_prefix = "/uploads/xray_history/"
+
+    if not requested_path.startswith(path_prefix):
+        return jsonify({"success": False, "error": "Invalid X-ray image path."}), 400
+
+    filename = requested_path[len(path_prefix) :]
+    if not filename or os.path.basename(filename) != filename or "/" in filename or "\\" in filename:
+        return jsonify({"success": False, "error": "Invalid X-ray image path."}), 400
+
+    canonical_path = _public_upload_path("xray_history", filename)
+    if requested_path != canonical_path:
+        return jsonify({"success": False, "error": "X-ray image not found."}), 404
+
+    user_owns_file = filename.startswith(f"{user_id}_")
+    user_has_reference = user_data_store.has_health_history_image(user_id, canonical_path)
+    if not user_owns_file and not user_has_reference:
+        return jsonify({"success": False, "error": "X-ray image not found."}), 404
+
+    image_root = os.path.abspath(XRAY_HISTORY_UPLOAD_DIR)
+    image_abs_path = os.path.abspath(os.path.join(image_root, filename))
+    try:
+        if os.path.commonpath([image_root, image_abs_path]) != image_root:
+            return jsonify({"success": False, "error": "Invalid X-ray image path."}), 400
+        if user_owns_file and os.path.isfile(image_abs_path):
+            os.remove(image_abs_path)
+    except (OSError, ValueError):
+        logger.exception("Unable to delete X-ray image for user %s", user_id)
+        return jsonify({"success": False, "error": "Unable to delete the X-ray image."}), 500
+
+    cleared_reference = user_data_store.clear_health_history_image(user_id, canonical_path)
+    if not cleared_reference and not user_owns_file:
+        return jsonify({"success": False, "error": "X-ray image history was not found."}), 404
+
+    current_predictions = _current_predictions()
+    changed_predictions = False
+    for prediction in current_predictions.values():
+        if isinstance(prediction, dict) and str(prediction.get("xray_image_path") or "").strip() == canonical_path:
+            prediction["xray_image_path"] = None
+            changed_predictions = True
+    if changed_predictions:
+        _save_predictions(current_predictions)
 
     return jsonify({"success": True})
 
