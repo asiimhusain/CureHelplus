@@ -7,6 +7,13 @@
         "gender": "Male",
         "predictions": {},
         "created_at": "20-Feb-2026 11:08",
-        "last_updated": "2026-12-19 19:28:47"
+        "last_updated": "2026-12-19 22:43:17"
+    },
+    {
+        "id": "auth_37b9076f-fcc2-4e9a-af77-94cdc046511b",
+        "name": "Asim Husain",
+        "predictions": {},
+        "created_at": "19-Dec-2026 22:16",
+        "last_updated": "2026-12-19 22:20:30"
     }
 ]

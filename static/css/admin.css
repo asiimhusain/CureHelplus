@@ -178,7 +178,8 @@ a {
 .admin-home-link {
   position: fixed;
   top: 20px;
-  right: 24px;
+  right: auto;
+  left: 24px;
   z-index: 5;
 }
 
@@ -791,7 +792,7 @@ a {
 .admin-topbar h1 { margin-top: 6px; font-size: 24px; }
 .admin-topbar-actions { gap: 10px; }
 .home-text-btn, .admin-home-link { font-size: 11px; }
-.admin-home-link { top: 14px; right: 17px; }
+.admin-home-link { top: 14px; right: auto; left: 17px; }
 .eyebrow { font-size: 9px; letter-spacing: 0.14em; }
 
 .ghost-btn { padding: 7px 14px; border-radius: 9px; font-size: 0.9rem; }
@@ -852,7 +853,7 @@ a {
 
 /* Minimal sign-in form */
 .admin-login-shell { background: #f3f4f6; }
-.admin-home-link { top: 18px; right: 22px; color: #56616d; }
+.admin-home-link { top: 18px; right: auto; left: 22px; color: #56616d; }
 .login-panel { width: min(340px, 100%); }
 .login-panel__form {
   display: block;

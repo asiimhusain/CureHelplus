@@ -1830,8 +1830,8 @@ async function renderRiskView(targetId, payload) {
     </div>
   `;
   const meterLabel = isLungsImagePrediction
-    ? `Confidence â€¢ ${probabilityValue.toFixed(1)}%`
-    : `${badge.text} Risk â€¢ ${probabilityValue.toFixed(1)}%`;
+    ? `Confidence \u2022 ${probabilityValue.toFixed(1)}%`
+    : `${badge.text} Risk \u2022 ${probabilityValue.toFixed(1)}%`;
   const leftColumnMarkup = isLungsImagePrediction
     ? `<div class="chart-box">${lungsMarkup}</div>`
     : `<div class="chart-box"><div id="${barId}"></div></div>`;

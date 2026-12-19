@@ -13,8 +13,8 @@
             window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     </script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=3" />
-    <script defer src="{{ url_for('static', filename='js/landing.js') }}?v=3"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=4" />
+    <script defer src="{{ url_for('static', filename='js/landing.js') }}?v=4"></script>
     <script defer src="{{ url_for('static', filename='js/architecture.js') }}"></script>
 </head>
 <body class="app-booting">
@@ -45,15 +45,13 @@
                     <path d="M8.5 15c.8-1.4 2-2.1 3.5-2.1s2.7.7 3.5 2.1" />
                 </svg>
             </a>
-            <a href="#" id="landing-dashboard-link" class="landing-nav-link hidden" data-tab="user-dashboard" aria-hidden="true">DASHBOARD</a>
         </nav>
     </header>
     <div id="app-root">
         <section id="landing-page" class="page active" role="main" aria-labelledby="home-title">
             <div class="ch-backdrop" aria-hidden="true">
-                <video id="ch-film" autoplay muted playsinline loop preload="none"
-                    data-video-src="{{ url_for('static', filename='assets/vids/landing-loop.mp4') }}"
-                    data-mobile-video-src="{{ url_for('static', filename='assets/vids/landing-mobile.mp4') }}"
+                <video id="ch-film" autoplay muted playsinline loop preload="auto"
+                    src="{{ url_for('static', filename='assets/vids/Revolutionizing Cancer Treatment with NanoGhost   Medical Animation.mp4') }}"
                     poster="{{ url_for('static', filename='assets/landing-poster.jpg') }}"></video>
             </div>
             <div class="ch-wrap ch-main">
@@ -274,6 +272,7 @@
                     <button class="tab-button goo-button" data-tab="profiles">
                         <span class="goo-button-label">Patients</span>
                     </button>
+                    <a href="#" id="landing-dashboard-link" class="tab-button hidden" data-tab="user-dashboard" aria-hidden="true">Dashboard</a>
                 </nav>
             </header>
 

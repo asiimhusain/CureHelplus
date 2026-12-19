@@ -4428,8 +4428,8 @@ body.modal-open {
 }
 
 .docs-popup-panel {
-  height: 100vh;
-  width: 100vw;
+  height: 100dvh;
+  width: 100%;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -4459,7 +4459,7 @@ body.modal-open {
 
 .docs-popup-kicker {
   margin: 0 0 8px;
-  font-size: 12px;
+  font-size: 10px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--primary);
@@ -4468,13 +4468,13 @@ body.modal-open {
 
 .docs-popup-header h2 {
   margin: 0;
-  font-size: clamp(24px, 2.8vw, 36px);
+  font-size: clamp(22px, calc(2.8vw - 2px), 34px);
 }
 
 .docs-popup-subtitle {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: clamp(14px, 1.55vw, 17px);
+  font-size: clamp(12px, calc(1.55vw - 2px), 15px);
 }
 
 #docs-popup .docs-popup-header {
@@ -4483,7 +4483,7 @@ body.modal-open {
 }
 
 #docs-popup .docs-popup-header h2 {
-  font-size: clamp(22px, 2.4vw, 32px);
+  font-size: clamp(20px, calc(2.4vw - 2px), 30px);
 }
 
 .docs-popup-close {
@@ -4548,7 +4548,7 @@ body.modal-open {
 .docs-sidebar-title,
 .docs-page-nav-title {
   margin: 0 0 12px;
-  font-size: 14px;
+  font-size: 12px;
   color: var(--muted);
   font-weight: 600;
 }
@@ -4562,7 +4562,7 @@ body.modal-open {
   color: var(--text);
   border-radius: 9px;
   padding: 8px 10px;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 500;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
@@ -4597,7 +4597,7 @@ body.modal-open {
 
 .docs-main-breadcrumb {
   margin: 0 0 14px;
-  font-size: 14px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -4645,19 +4645,19 @@ body.modal-open {
 
 .docs-popup-section h3 {
   margin: 0 0 10px;
-  font-size: clamp(20px, 2vw, 28px);
+  font-size: clamp(18px, calc(2vw - 2px), 26px);
 }
 
 .docs-popup-section h4 {
   margin: 16px 0 8px;
-  font-size: clamp(16px, 1.45vw, 20px);
+  font-size: clamp(14px, calc(1.45vw - 2px), 18px);
   color: var(--text);
 }
 
 .docs-popup-section p,
 .docs-popup-section li {
   color: var(--muted);
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.7;
 }
 
@@ -4774,6 +4774,96 @@ body:has(#dashboard.active) {
   justify-content: flex-start;
 }
 
+#dashboard.active .dashboard-header {
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+#dashboard.active .dashboard-title-group {
+  flex: none;
+  min-width: 0;
+  gap: 8px;
+  margin-top: 0;
+}
+
+#dashboard.active .tab-navigation {
+  position: relative;
+  top: -40px;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 22px;
+  margin-right: 50px;
+  border-bottom: 1px solid var(--border);
+}
+
+#dashboard.active .tab-navigation .goo-button {
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+#dashboard.active .tab-navigation .goo-button::before {
+  display: none;
+}
+
+#dashboard.active .tab-navigation .goo-button .goo-button-label {
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+#dashboard.active .tab-navigation .goo-button:hover,
+#dashboard.active .tab-navigation .goo-button:focus-visible {
+  color: var(--text);
+  outline: none;
+}
+
+#dashboard.active .tab-navigation .tab-button.active {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+  transform: none;
+}
+
+#dashboard.active .tab-navigation #landing-dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 4px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  text-transform: none;
+}
+
+#dashboard.active .tab-navigation #landing-dashboard-link.active,
+#dashboard.active .tab-navigation #landing-dashboard-link:hover,
+#dashboard.active .tab-navigation #landing-dashboard-link:focus-visible {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+}
+
+#dashboard.active .tab-navigation #dropdownDefaultButton {
+  color: var(--text);
+}
+
 @media (max-width: 980px) {
   #dashboard.active .user-dashboard-charts {
     grid-template-columns: minmax(0, 1fr);
@@ -4794,6 +4884,7 @@ body:has(#dashboard.active) {
   #dashboard.active .tab-navigation {
     flex: 0 1 auto;
     width: 100%;
+    margin-right: 0;
   }
 }
 
@@ -4804,7 +4895,6 @@ body:has(#dashboard.active) {
 .processing-modal-card,
 .chatbot-modal-card,
 .modal-content,
-.docs-popup-panel,
 #ch-guide {
   zoom: 0.9;
 }
@@ -4832,4 +4922,59 @@ body:has(#dashboard.active) {
   margin-bottom: 9px;
   font-size: 14px;
   line-height: 1.4;
+}
+
+/* Keep the user dashboard sidebar cards readable in dark mode. */
+:root[data-theme="dark"] #dashboard.active .sidebar-widget-card {
+  color: var(--text);
+}
+
+:root[data-theme="dark"] #dashboard.active #quick-health-snapshot-card {
+  background: color-mix(in srgb, #fbbf24 12%, var(--surface));
+  border-color: color-mix(in srgb, #fbbf24 35%, var(--border));
+}
+
+:root[data-theme="dark"] #dashboard.active #medication-adherence-card {
+  background: color-mix(in srgb, #38bdf8 10%, var(--surface));
+  border-color: color-mix(in srgb, #38bdf8 32%, var(--border));
+}
+
+:root[data-theme="dark"] #dashboard.active #emergency-shortcuts-card {
+  background: color-mix(in srgb, #fb923c 11%, var(--surface));
+  border-color: color-mix(in srgb, #fb923c 34%, var(--border));
+}
+
+:root[data-theme="dark"] #dashboard.active #file-health-summary-card {
+  background: color-mix(in srgb, #a78bfa 10%, var(--surface));
+  border-color: color-mix(in srgb, #a78bfa 32%, var(--border));
+}
+
+:root[data-theme="dark"] #dashboard.active #data-quality-card {
+  background: color-mix(in srgb, #fbbf24 10%, var(--surface));
+  border-color: color-mix(in srgb, #fbbf24 32%, var(--border));
+}
+
+:root[data-theme="dark"] #dashboard.active #download-center-card {
+  background: color-mix(in srgb, #34d399 10%, var(--surface));
+  border-color: color-mix(in srgb, #34d399 32%, var(--border));
+}
+
+:root[data-theme="dark"] #dashboard.active .user-chart-canvas text {
+  fill: #d1d5db !important;
+}
+
+:root[data-theme="dark"] #dashboard.active .user-chart-canvas .annotation-text {
+  fill: var(--text) !important;
+}
+
+:root[data-theme="dark"] #dashboard.active .user-chart-canvas .domain {
+  stroke: #94a3b8 !important;
+}
+
+:root[data-theme="dark"] #dashboard.active .user-chart-canvas .gridlayer path {
+  stroke: rgb(148 163 184 / 22%) !important;
+}
+
+:root[data-theme="dark"] #dashboard.active #user-progress-bar-chart .barlayer path {
+  fill: #60a5fa !important;
 }
