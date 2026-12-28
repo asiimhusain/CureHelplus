@@ -1,13 +1,16 @@
 flask
+Flask-Compress>=1.26,<2
+gunicorn>=23,<28; platform_system != "Windows"
 joblib
 matplotlib
-numpy
+numpy==1.26.4
 pandas
 PyPDF2
 scikit-learn
 werkzeug
 python-dotenv
-tensorflow-cpu
+tensorflow-cpu==2.20.0
+ml-dtypes==0.5.4
 Pillow
 torch==2.0.0+cpu
 torchvision==0.15.0+cpu

@@ -19,15 +19,14 @@ from urllib.request import Request, urlopen
 import joblib
 import numpy as np
 from dotenv import load_dotenv
-from flask import Flask, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
+from flask import Flask, jsonify, make_response, redirect, render_template, request, send_file, send_from_directory, session, url_for
+from flask_compress import Compress
 from PIL import Image
 
 from admin import admin_bp
 from auth_manager import auth_manager
-from chatbot import get_chatbot_response
 from consultant import get_consultant_directory, search_providers
 from helper import fetch_gemini_recommendations
-from makepdf import generate_pdf_report
 from profile_manager import profile_manager
 from report_parser import REPORT_ALLOWED_EXTENSIONS, parse_medical_report
 from user_data_store import user_data_store
@@ -38,6 +37,9 @@ app = Flask(__name__, static_folder="static", template_folder="templates")
 app.config["SECRET_KEY"] = os.environ.get("CUREHELP_SECRET_KEY", "curehelp-secret-key")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["COMPRESS_REGISTER"] = False
+app.config["COMPRESS_ALGORITHM_STREAMING"] = ["br", "gzip"]
+compression = Compress(app)
 app.permanent_session_lifetime = timedelta(hours=12)
 app.register_blueprint(admin_bp)
 logger = logging.getLogger(__name__)
@@ -68,6 +70,18 @@ def profile_latency(metric_name: str):
         return wrapper
 
     return decorator
+
+
+def get_chatbot_response(message):
+    from chatbot import get_chatbot_response as respond
+
+    return respond(message)
+
+
+def generate_pdf_report(predictions, selected):
+    from makepdf import generate_pdf_report as generate
+
+    return generate(predictions, selected)
 
 
 def load_models() -> Dict[str, Any]:
@@ -192,16 +206,9 @@ def _update_model_health_status() -> None:
         )
 
 
-def _startup_warmup() -> None:
-    if not MODEL_WARMUP_ENABLED:
-        return
-    try:
-        _update_model_health_status()
-    except Exception as exc:
-        logger.warning("Startup model warmup failed: %s", exc)
-
-
 def _periodic_model_health_loop() -> None:
+    if not MODEL_WARMUP_ENABLED:
+        time.sleep(MODEL_HEALTH_CHECK_INTERVAL_SECONDS)
     while True:
         try:
             _update_model_health_status()
@@ -218,9 +225,6 @@ def _start_background_services() -> None:
         return
 
     _BACKGROUND_SERVICES_STARTED = True
-
-    warmup_thread = threading.Thread(target=_startup_warmup, name="model-warmup", daemon=True)
-    warmup_thread.start()
 
     health_thread = threading.Thread(target=_periodic_model_health_loop, name="model-health", daemon=True)
     health_thread.start()
@@ -611,6 +615,7 @@ def _anemia_normals(gender: str) -> Dict[str, float]:
 
 AUTH_EXEMPT_ENDPOINTS = {
     "index",
+    "app_content",
     "get_config",
     "verify_email",
     "get_auth_status",
@@ -696,9 +701,66 @@ def _enforce_server_session_guard():
     return None
 
 
+def _asset_version(filename: str) -> str | None:
+    try:
+        info = os.stat(os.path.join(app.static_folder, filename))
+    except OSError:
+        return None
+    return f"{info.st_mtime_ns:x}-{info.st_size:x}"
+
+
+@app.template_global()
+def asset_url(filename: str) -> str:
+    return url_for("static", filename=filename, v=_asset_version(filename))
+
+
+@app.after_request
+def optimize_asset_delivery(response):
+    endpoint = request.endpoint
+    if endpoint == "static" and response.status_code in {200, 206, 304}:
+        filename = request.view_args["filename"]
+        version = request.args.get("v")
+        fingerprinted_font = filename.startswith("fonts/") and filename.endswith(".woff2")
+        if fingerprinted_font or (version and version == _asset_version(filename)):
+            response.cache_control.no_cache = None
+            response.cache_control.max_age = 31536000
+            response.cache_control.immutable = True
+            response.cache_control.public = True
+        if response.mimetype in compression.compress_mimetypes_set:
+            response.vary.add("Accept-Encoding")
+            if response.status_code == 200 and not request.headers.get("Range"):
+                response = compression.after_request(response)
+    elif endpoint in {"index", "app_content", "get_config"} and response.status_code == 200:
+        response = compression.after_request(response)
+        if response.get_etag()[0]:
+            response.make_conditional(request)
+    if response.cache_control.public:
+        response.vary.add("Cookie")
+        if request.cookies.get(app.config["SESSION_COOKIE_NAME"]):
+            response.cache_control.public = None
+            response.cache_control.private = True
+    return response
+
+
 @app.route("/")
-def index() -> str:
-    return render_template("index.html")
+def index():
+    response = make_response(render_template("index.html", restore_account=_is_authenticated()))
+    response.cache_control.private = True
+    response.cache_control.no_cache = True
+    return response
+
+
+def _screening_normals():
+    return {"diabetes": DIABETES_NORMALS, "heart": HEART_NORMALS}
+
+
+@app.route("/app-content")
+def app_content():
+    response = make_response(render_template("app-content.html", normals=_screening_normals()))
+    response.add_etag()
+    response.cache_control.public = True
+    response.cache_control.no_cache = True
+    return response
 
 
 @app.route("/uploads/<path:subpath>", methods=["GET"])
@@ -714,15 +776,11 @@ def serve_upload(subpath: str):
 
 @app.route("/api/config", methods=["GET"])
 def get_config():
-    return jsonify(
-        {
-            "success": True,
-            "normals": {
-                "diabetes": DIABETES_NORMALS,
-                "heart": HEART_NORMALS,
-            },
-        }
-    )
+    response = jsonify({"success": True, "normals": _screening_normals()})
+    response.add_etag()
+    response.cache_control.public = True
+    response.cache_control.no_cache = True
+    return response
 
 
 def _google_client_id() -> str:
@@ -955,15 +1013,17 @@ def get_auth_status():
 @app.route("/api/auth/signup", methods=["POST"])
 def signup_auth():
     payload = request.get_json(force=True, silent=True) or {}
+    name = payload.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return jsonify({"success": False, "error": "Please enter your name."}), 400
     email = (payload.get("email") or "").strip().lower()
     password = payload.get("password") or ""
-    name = (payload.get("name") or "").strip()
 
     if not _auth_available():
         return jsonify({"success": False, "error": "Authentication service is unavailable."}), 503
 
     try:
-        result = auth_manager.signup(email=email, password=password, full_name=name)
+        result = auth_manager.signup(email=email, password=password, full_name=name.strip())
     except Exception as exc:
         logger.exception("Signup failed")
         return jsonify({"success": False, "error": str(exc)}), 500
@@ -2222,8 +2282,9 @@ def handle_server_error(error):
     return jsonify({"success": False, "error": str(error)}), 500
 
 
-_start_background_services()
-
-
 if __name__ == "__main__":
+    if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        _start_background_services()
     app.run(host="0.0.0.0", port=5000, debug=True)
+else:
+    _start_background_services()

@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import os
-import hashlib
 import re
 from functools import lru_cache
 from typing import Dict, List
-from urllib.parse import quote
+from urllib.parse import quote, unquote
+
+ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "assets")
 
 def _build_maps_url(query: str) -> str:
     return f"https://maps.google.com/?q={quote(query)}"
@@ -46,7 +47,7 @@ def _hospital_image_filenames(asset_version: str = "") -> List[str]:
     hospitals_dir = os.path.join(base_dir, "static", "assets", "hospitals")
     if not os.path.isdir(hospitals_dir):
         return []
-    return [entry for entry in os.listdir(hospitals_dir) if entry and not entry.startswith(".")]
+    return [entry for entry in os.listdir(hospitals_dir) if not entry.startswith(".") and entry != "thumbnails"]
 
 
 def _resolve_hospital_image_url(*keywords: str, asset_version: str = "") -> str:
@@ -61,7 +62,7 @@ def _doctor_image_filenames(asset_version: str = "") -> List[str]:
     doctors_dir = os.path.join(base_dir, "static", "assets", "doctors")
     if not os.path.isdir(doctors_dir):
         return []
-    return [entry for entry in os.listdir(doctors_dir) if entry and not entry.startswith(".")]
+    return [entry for entry in os.listdir(doctors_dir) if not entry.startswith(".") and entry != "thumbnails"]
 
 
 def _resolve_doctor_image_url(*candidates: str, asset_version: str = "") -> str:
@@ -70,29 +71,26 @@ def _resolve_doctor_image_url(*candidates: str, asset_version: str = "") -> str:
 
 
 def _asset_version_token() -> str:
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    asset_dirs = [
-        os.path.join(base_dir, "static", "assets", "hospitals"),
-        os.path.join(base_dir, "static", "assets", "doctors"),
-    ]
-
-    rows: List[str] = []
-    for directory in asset_dirs:
-        if not os.path.isdir(directory):
-            rows.append(f"missing:{directory}")
-            continue
-        for entry in sorted(os.listdir(directory), key=str.lower):
-            if not entry or entry.startswith("."):
-                continue
-            path = os.path.join(directory, entry)
+    versions = []
+    for group in ("hospitals", "doctors"):
+        directory = os.path.join(ASSETS_DIR, group)
+        for path in (directory, os.path.join(directory, "thumbnails")):
             try:
-                stat = os.stat(path)
-                rows.append(f"{os.path.basename(directory)}:{entry}:{stat.st_mtime_ns}:{stat.st_size}")
+                versions.append(str(os.stat(path).st_mtime_ns))
             except OSError:
-                continue
+                versions.append("-")
+    return ":".join(versions)
 
-    digest_source = "|".join(rows)
-    return hashlib.sha1(digest_source.encode("utf-8")).hexdigest()
+
+def _thumbnail_url(image_url: str) -> str:
+    if not image_url:
+        return ""
+    parent, filename = image_url.rsplit("/", 1)
+    group = parent.rsplit("/", 1)[-1]
+    thumbnail = unquote(filename) + ".webp"
+    if os.path.isfile(os.path.join(ASSETS_DIR, group, "thumbnails", thumbnail)):
+        return f"{parent}/thumbnails/{quote(thumbnail, safe='')}"
+    return ""
 
 
 @lru_cache(maxsize=8)
@@ -428,6 +426,7 @@ def _build_hospitals_data(asset_version: str) -> List[Dict[str, str]]:
         record = dict(item)
         image_match = record.pop("image_match", [])
         record["image_url"] = _resolve_hospital_image_url(*image_match, asset_version=asset_version)
+        record["thumbnail_url"] = _thumbnail_url(record["image_url"])
         records.append(record)
     return records
 
@@ -438,6 +437,7 @@ def _build_doctors_data(asset_version: str) -> List[Dict[str, str]]:
         record = dict(item)
         image_match = record.pop("image_match", [])
         record["image_url"] = _resolve_doctor_image_url(*image_match, asset_version=asset_version)
+        record["thumbnail_url"] = _thumbnail_url(record["image_url"])
         records.append(record)
     return records
 

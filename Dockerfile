@@ -30,5 +30,5 @@ COPY . ./
 # Expose Flask port
 EXPOSE 5000
 
-# Start the Flask server (honours Azure Container Apps PORT environment variable)
-CMD ["sh", "-c", "python -m flask --app app run --host=0.0.0.0 --port=${PORT:-5000}"]
+# Keep a single model set per replica while serving concurrent requests.
+CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 1 --threads ${WEB_THREADS:-4} --timeout ${WEB_TIMEOUT:-120} app:app"]

@@ -67,6 +67,7 @@ body:has(#landing-page.active) #app-root {
   height: 100%;
   object-fit: cover;
   object-position: center;
+  filter: blur(2px);
 }
 .ch-backdrop::after {
   content: "";
@@ -100,15 +101,16 @@ body:has(#landing-page.active) .landing-nav {
 body:has(#landing-page.active) .ch-brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6.8px;
   flex: none;
   color: #f6fbf8;
-  font-size: 19px;
+  font-size: 16.15px;
   font-weight: 650;
   letter-spacing: -.055em;
   text-decoration: none;
 }
 .ch-mark { width: 25px; height: 25px; color: var(--ch-mint); }
+body:has(#landing-page.active) .ch-brand .ch-mark { width: 21.25px; height: 21.25px; }
 .ch-brand .ch-mark { color: var(--ch-brand-red); --ch-ink: #f6fbf8; }
 .ch-brand b { color: var(--ch-mint); }
 body:has(#landing-page.active) #ch-links {
@@ -141,16 +143,6 @@ body:has(#landing-page.active) .landing-nav-link:is(:hover, [aria-current], .ope
   color: var(--ch-mint);
   text-decoration: none;
 }
-#start-onboarding {
-  justify-content: center;
-  min-height: 34px;
-  padding: 0 14px;
-  border: 1px solid var(--ch-mint);
-  border-radius: 7px;
-  background: var(--ch-mint);
-  color: #15342e;
-  font-weight: 650;
-}
 body:has(#landing-page.active) #landing-signup-link {
   min-height: 32px;
   padding: 0;
@@ -165,7 +157,6 @@ body:has(#landing-page.active) #landing-signup-link:hover {
   color: var(--ch-mint);
   text-decoration: none;
 }
-#start-onboarding:hover { background: #c4f1e3; text-decoration: none; }
 
 body:has(#landing-page.active) #resources-menu {
   position: absolute;
@@ -211,9 +202,12 @@ body:has(#landing-page.active) #resources-menu a:is(:hover, :focus-visible) {
 }
 .ch-copy {
   width: min(100%, 590px);
+  container-type: inline-size;
   height: auto;
   min-height: 0;
   max-height: none;
+  scale: 0.85;
+  transform-origin: left center;
   animation: ch-rise .36s ease-out both;
 }
 .ch-hero {
@@ -228,12 +222,12 @@ body:has(#landing-page.active) #resources-menu a:is(:hover, :focus-visible) {
 .ch-features {
   align-self: center;
   width: 100%;
+  scale: 0.85;
+  transform-origin: right center;
   padding: 15px 18px 5px;
-  border: 1px solid rgb(255 255 255 / 22%);
+  border: 1px solid transparent;
   border-radius: 9px;
-  background: rgb(17 35 41 / 69%);
-  box-shadow: 0 16px 42px rgb(5 20 24 / 15%);
-  backdrop-filter: blur(12px);
+  background: transparent;
   color: #f6fbf8;
   animation: ch-rise .44s .06s ease-out both;
 }
@@ -300,25 +294,20 @@ body:has(#landing-page.active) #resources-menu a:is(:hover, :focus-visible) {
 }
 #home-title {
   margin: 0;
-  color: #f8faf8;
-  font-size: clamp(39px, 4.2vw, 60px);
-  font-weight: 550;
-  line-height: 1.04;
-  letter-spacing: -.06em;
-}
-#home-title em {
-  color: var(--ch-mint);
-  font-family: Georgia, serif;
+  color: #93c5fd;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: calc(min(60px, 7.2cqi) + 3px);
+  white-space: nowrap;
   font-weight: 400;
+  line-height: 1.04;
   letter-spacing: -.045em;
 }
-#home-title span { color: var(--ch-mint); }
 .ch-lead {
-  max-width: 38ch;
   margin: 15px 0 20px;
   color: #e1e9e7;
-  font-size: 15px;
+  font-size: min(15px, 2.65cqi);
   line-height: 1.55;
+  white-space: nowrap;
 }
 .ch-actions,
 .ch-actions button {
@@ -342,6 +331,34 @@ body:has(#landing-page.active) #resources-menu a:is(:hover, :focus-visible) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* From Uiverse.io by catraco - https://uiverse.io/catraco/spotty-catfish-33
+   MIT License, Copyright (c) catraco (Catraco) */
+#start-onboarding {
+  gap: 0;
+  min-height: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background-color: #1a2e05;
+  color: #a3e635;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  transition: background-color 100ms, border-color 100ms;
+}
+#start-onboarding:hover { background-color: #365314; }
+#start-onboarding:active { border: 1px solid currentColor; }
+#start-onboarding svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  opacity: 0;
+  transition: opacity 100ms ease;
+}
+#start-onboarding:is(:hover, :focus-visible) svg { opacity: 1; }
+#start-onboarding span { padding-inline-end: 4px; }
+
 #ch-explain {
   border: 1px solid rgb(255 255 255 / 43%);
   background: rgb(17 35 41 / 52%);
@@ -367,14 +384,22 @@ body.login-popup-open #landing-page { filter: none; }
 }
 #patient-page.login-popup .auth-card {
   position: relative;
-  width: min(100%, 390px);
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+  width: min(100%, 900px);
   max-width: none;
   max-height: calc(100dvh - 36px);
   margin: auto;
-  padding: 25px 26px 22px;
+  padding: 4px;
+  --ch-panel: #131d29;
+  --ch-title: #f0f6fc;
+  --ch-copy: #b1c1d0;
+  --ch-edge: #35485e;
+  --ch-field: #1b2a39;
+  --ch-action: #8bd9ce;
+  --ch-button: #176957;
   overflow-y: auto;
   border: 1px solid var(--ch-edge);
-  border-top: 3px solid var(--ch-action);
   border-radius: 10px;
   background: var(--ch-panel);
   box-shadow: 0 24px 70px rgb(0 0 0 / 28%);
@@ -382,6 +407,63 @@ body.login-popup-open #landing-page { filter: none; }
   font-family: inherit;
   animation: ch-rise .22s ease-out both;
 }
+.auth-panel {
+  min-width: 0;
+  align-self: center;
+  padding: 30px clamp(20px, 4vw, 52px);
+  color-scheme: dark;
+}
+#patient-page .auth-panel .auth-switch-hint {
+  margin: 8px 0 0;
+  text-align: left;
+}
+.auth-gallery {
+  position: relative;
+  min-height: 480px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 8px;
+  background: #1b3445;
+  color: #f0f6fc;
+}
+.auth-gallery-image,
+.auth-gallery::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.auth-gallery-image { object-fit: cover; }
+.auth-gallery::after {
+  content: "";
+  background: linear-gradient(180deg, rgb(11 23 36 / 65%), transparent 32%, transparent 48%, rgb(11 23 36 / 90%));
+}
+.auth-gallery-footer {
+  position: absolute;
+  inset: auto 16px 16px;
+  text-align: center;
+}
+.auth-gallery-controls { display: flex; justify-content: center; gap: 6px; }
+.auth-gallery-controls button {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.auth-gallery-controls button::after {
+  content: "";
+  width: 26px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: .45;
+}
+.auth-gallery-controls button:is(:hover, [aria-pressed="true"])::after { opacity: 1; }
 #back-to-landing {
   position: absolute;
   inset: 13px 13px auto auto;
@@ -389,14 +471,13 @@ body.login-popup-open #landing-page { filter: none; }
   width: 29px;
   height: 29px;
   place-items: center;
-  border: 1px solid var(--ch-edge);
-  border-radius: 7px;
-  background: var(--ch-field);
+  border: 0;
+  background: transparent;
   color: var(--ch-copy);
   font-size: 23px;
   line-height: 1;
 }
-#back-to-landing:hover { border-color: var(--ch-action); color: var(--ch-action); }
+#back-to-landing:hover { color: var(--ch-action); }
 
 body.ch-architecture-open { overflow: hidden; }
 #ch-guide::backdrop {
@@ -489,7 +570,7 @@ body.ch-architecture-open { overflow: hidden; }
   margin: 0;
   padding-right: 28px;
   color: var(--ch-title);
-  font-size: 23px;
+  font-size: clamp(24px, 4vw, 34px);
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -.045em;
@@ -506,7 +587,7 @@ body.ch-architecture-open { overflow: hidden; }
 #auth-form {
   display: flex;
   max-width: none;
-  margin: 17px 0 0;
+  margin: 20px 0 0;
   flex-direction: column;
   gap: 10px;
   --muted: var(--ch-action);
@@ -602,7 +683,6 @@ body.ch-architecture-open { overflow: hidden; }
   align-items: center;
   justify-content: center;
   gap: 9px;
-  width: 100% !important;
   min-height: 40px;
   height: auto;
   margin: 0;
@@ -613,6 +693,19 @@ body.ch-architecture-open { overflow: hidden; }
   animation: none;
   transform: none;
   transition: background-color .16s ease, border-color .16s ease;
+}
+#auth-submit-button,
+#auth-google-signin {
+  align-self: center;
+  justify-self: center;
+  width: fit-content !important;
+  min-width: 96px;
+  padding-inline: 18px;
+}
+#auth-submit-button {
+  min-width: 80px;
+  min-height: 34px;
+  padding: 4px 12px;
 }
 #auth-submit-button::before { content: none; }
 #auth-submit-button:hover { border-color: #105544; background: #105544; }
@@ -685,8 +778,8 @@ body:has(#landing-page.active) :is(.landing-header, #landing-page, #patient-page
     order: 2;
     justify-content: center;
     width: auto;
-    min-height: 26px;
-    padding: 0 2px;
+    min-height: 22.1px;
+    padding: 0 1.7px;
     color: #e3edeb;
     font-size: 12px;
   }
@@ -704,8 +797,7 @@ body:has(#landing-page.active) :is(.landing-header, #landing-page, #patient-page
     gap: 12px 24px;
     padding-top: 70px;
   }
-  #home-title { font-size: clamp(35px, 6vw, 48px); }
-  .ch-lead { font-size: 14px; }
+  .ch-lead { font-size: min(14px, 2.65cqi); }
 }
 @media (max-width: 560px) {
   body:has(#landing-page.active) { --gutter: 18px; }
@@ -717,28 +809,28 @@ body:has(#landing-page.active) :is(.landing-header, #landing-page, #patient-page
     padding-top: 68px;
     padding-bottom: 7px;
   }
-  .ch-copy { align-self: end; }
+  .ch-copy { align-self: end; transform-origin: left bottom; }
   .ch-kicker { margin-bottom: 9px; font-size: 10px; }
-  #home-title { font-size: clamp(34px, 9.5vw, 43px); }
-  .ch-lead { max-width: 36ch; margin: 9px 0 12px; font-size: 13px; }
+  .ch-lead { margin: 9px 0 12px; font-size: min(13px, 2.65cqi); }
   .ch-actions { gap: 7px; }
   .ch-actions button { min-height: 33px; padding: 0 11px; font-size: 12px; }
-  .ch-features { padding: 12px 14px 4px; }
+  .ch-features { padding: 12px 14px 4px; transform-origin: center; }
   .ch-features article { padding: 9px 0; }
   #patient-page.login-popup { padding: 12px; }
-  #patient-page.login-popup .auth-card { max-height: calc(100dvh - 24px); padding: 22px 20px 19px; }
+  #patient-page.login-popup .auth-card { grid-template-columns: minmax(0, 1fr); max-height: calc(100dvh - 24px); }
+  .auth-panel { padding: 18px 14px; }
+  .auth-gallery { min-height: 145px; }
+  .auth-gallery-footer { inset-block-end: 2px; }
 }
 @media (max-width: 390px) {
   body:has(#landing-page.active) { --gutter: 13px; }
   body:has(#landing-page.active) .landing-nav { gap: 6px; }
-  body:has(#landing-page.active) .ch-brand { gap: 5px; font-size: 17px; }
+  body:has(#landing-page.active) .ch-brand { gap: 4.25px; font-size: 14.45px; }
 }
 @media (max-height: 650px) {
   body:has(#landing-page.active) .landing-nav { min-height: 50px; }
   .ch-main { padding-top: 61px; padding-bottom: 6px; }
   .ch-kicker { margin-bottom: 8px; }
-  #home-title { font-size: clamp(33px, 4vw, 48px); }
-  .ch-lead { margin: 9px 0 12px; font-size: 13px; }
   .ch-features { padding-top: 9px; }
   .ch-features article { padding: 7px 0; }
 }
@@ -756,10 +848,11 @@ body:has(#landing-page.active) :is(.landing-header, #landing-page, #patient-page
 /* Compact landing page navigation shortcuts */
 body:has(#landing-page.active) #landing-login-link,
 body:has(#landing-page.active) #landing-signup-link {
-  min-height: 30px;
-  padding: 0 10px;
+  min-height: 25.5px;
+  padding: 0 8.5px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 5.1px;
+  font-size: 11.05px;
   background: rgb(235 241 239 / 16%);
   color: #f4f8f6;
 }
@@ -770,24 +863,24 @@ body:has(#landing-page.active) :is(#landing-login-link, #landing-signup-link):ho
 }
 body:has(#landing-page.active) .landing-docs-link {
   justify-content: center;
-  width: 30px;
-  min-height: 30px;
+  width: 25.5px;
+  min-height: 25.5px;
   padding: 0;
 }
-body:has(#landing-page.active) .landing-docs-link svg { width: 23px; height: 23px; }
+body:has(#landing-page.active) .landing-docs-link svg { width: 19.55px; height: 19.55px; }
 body:has(#landing-page.active) .landing-admin-link {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  min-height: 32px;
+  width: 27.2px;
+  min-height: 27.2px;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
-body:has(#landing-page.active) .landing-admin-link svg { width: 23px; height: 23px; }
+body:has(#landing-page.active) .landing-admin-link svg { width: 19.55px; height: 19.55px; }
 body:has(#landing-page.active) .landing-admin-link:hover {
   border-color: transparent;
   background: transparent;
@@ -802,11 +895,9 @@ body:has(#landing-page.active) :is(.landing-docs-link, .landing-admin-link)::aft
   left: 50%;
   padding: 5px 8px;
   transform: translate(-50%, -3px);
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 5px;
-  background: #f5f7f6;
-  box-shadow: 0 5px 16px rgb(0 0 0 / 18%);
-  color: #243630;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #93c5fd;
   content: attr(data-tooltip);
   font-size: 11px;
   font-weight: 600;
@@ -861,21 +952,33 @@ body:has(#landing-page.active) :is(.landing-docs-link, .landing-admin-link):is(:
     order: 0;
   }
   #patient-page.login-popup .auth-card {
-    width: 100%;
     min-width: 0;
-    max-width: 390px;
   }
 }
 
 @media (max-width: 360px) {
   body:has(#landing-page.active) .landing-nav { gap: 4px; }
-  body:has(#landing-page.active) .ch-brand { gap: 4px; font-size: 15px; }
-  body:has(#landing-page.active) .ch-mark { width: 22px; height: 22px; }
+  body:has(#landing-page.active) .ch-brand { gap: 3.4px; font-size: 12.75px; }
+  body:has(#landing-page.active) .ch-brand .ch-mark { width: 18.7px; height: 18.7px; }
   body:has(#landing-page.active) :is(#landing-login-link, #landing-signup-link) {
-    padding-right: 6px;
-    padding-left: 6px;
-    font-size: 12px;
+    padding-right: 5.1px;
+    padding-left: 5.1px;
+    font-size: 10.2px;
   }
   body:has(#landing-page.active) .landing-docs-link,
-  body:has(#landing-page.active) .landing-admin-link { width: 27px; }
+  body:has(#landing-page.active) .landing-admin-link { width: 22.95px; }
+}
+
+body:has(#landing-page.active) .landing-nav {
+  --shortcut-extra-gap: clamp(0px, 100vw - 370px, 20px);
+}
+
+body:has(#landing-page.active) .landing-nav :is(#landing-signup-link, #ch-links, .landing-admin-link) {
+  margin-inline-start: var(--shortcut-extra-gap);
+}
+
+@media (max-width: 760px) {
+  body:has(#landing-page.active) .landing-nav .landing-docs-link {
+    margin-inline-start: var(--shortcut-extra-gap);
+  }
 }

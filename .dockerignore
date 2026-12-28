@@ -24,6 +24,7 @@ model_scripts/
 datasets/
 Input X-ray/
 Input_Reports/
+static/assets/vids/Revolutionizing Cancer Treatment with NanoGhost   Medical Animation.mp4
 
 # Local/generated artifacts
 *.log

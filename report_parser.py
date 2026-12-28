@@ -3,8 +3,7 @@ from __future__ import annotations
 
 import os
 import re
-import tempfile
-from typing import Any, Dict, Iterable, List, Tuple
+from typing import Any, BinaryIO, Dict, Iterable, List, Tuple
 
 import pandas as pd
 from PyPDF2 import PdfReader
@@ -143,52 +142,44 @@ def parse_medical_report(file_storage) -> Dict[str, Dict[str, Any]]:
     if extension not in REPORT_ALLOWED_EXTENSIONS:
         raise ValueError("Unsupported report format. Allowed formats: CSV, PDF, XLS, XLSX.")
 
-    temp_path = None
+    stream = file_storage.stream
     try:
-        with tempfile.NamedTemporaryFile(suffix=extension, delete=False) as handle:
-            temp_path = handle.name
-            file_storage.stream.seek(0)
-            handle.write(file_storage.read())
-
+        stream.seek(0)
         if extension == ".pdf":
-            raw_records = _parse_pdf(temp_path)
+            raw_records = _parse_pdf(stream)
         elif extension in {".xls", ".xlsx"}:
-            raw_records = _parse_excel(temp_path)
+            raw_records = _parse_excel(stream)
         else:
-            raw_records = _parse_csv(temp_path)
+            raw_records = _parse_csv(stream)
     except ValueError:
         raise
     except Exception as exc:
         raise ValueError(f"Failed to parse medical report: {exc}") from exc
     finally:
         try:
-            file_storage.stream.seek(0)
+            stream.seek(0)
         except OSError:
             pass
-        if temp_path and os.path.exists(temp_path):
-            try:
-                os.remove(temp_path)
-            except OSError:
-                pass
 
     return _map_records_to_forms(raw_records)
 
 
-def _parse_csv(path: str) -> Dict[str, Any]:
+def _parse_csv(stream: BinaryIO) -> Dict[str, Any]:
     try:
-        df = pd.read_csv(path)
+        df = pd.read_csv(stream)
     except Exception:
-        df = pd.read_csv(path, sep=None, engine="python")
+        stream.seek(0)
+        df = pd.read_csv(stream, sep=None, engine="python")
     return _dataframe_to_records(df)
 
 
-def _parse_excel(path: str) -> Dict[str, Any]:
-    df = pd.read_excel(path)
+def _parse_excel(stream: BinaryIO) -> Dict[str, Any]:
+    df = pd.read_excel(stream)
     return _dataframe_to_records(df)
 
 
-def _parse_pdf(path: str) -> Dict[str, Any]:
-    reader = PdfReader(path)
+def _parse_pdf(stream: BinaryIO) -> Dict[str, Any]:
+    reader = PdfReader(stream)
     text_blocks = []
     for page in reader.pages:
         extracted = page.extract_text() or ""

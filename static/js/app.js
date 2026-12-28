@@ -1,5 +1,20 @@
 /* CureHelp frontend controller */
 
+(() => {
+  const loader = document.getElementById("css3-spinner-svg-pulse-wrapper");
+  const defaultDuration = 3000;
+  window.startLoader = (duration = defaultDuration) => {
+    if (loader) loader.style.display = "block";
+    return new Promise(resolve => {
+      window.setTimeout(() => {
+        if (loader) loader.style.display = "none";
+        resolve();
+      }, duration);
+    });
+  };
+  window.showLoader3Sec = () => window.startLoader(defaultDuration);
+})();
+
 const pages = {
   landing: document.getElementById("landing-page"),
   patient: document.getElementById("patient-page"),
@@ -1560,18 +1575,6 @@ async function fetchCurrentProfile() {
   }
 }
 
-async function fetchConfig() {
-  try {
-    const response = await fetch("/api/config");
-    const payload = await response.json();
-    if (payload.success) {
-      state.normals = payload.normals || {};
-    }
-  } catch (error) {
-    console.warn("Failed to fetch config", error);
-  }
-}
-
 function activateTab(tabName, { recordHistory = true } = {}) {
   closeDiseasesDropdown();
   const previousTab = getSessionValue("currentTab");
@@ -2361,29 +2364,38 @@ function renderConsultantCard(item, { isDoctor = false, isHospital = false, imag
   `;
 }
 
+let consultantRequest;
+let consultantSearchTimer;
+
 async function loadConsultants(query = "") {
+  clearTimeout(consultantSearchTimer);
+  consultantRequest?.abort();
+  const request = new AbortController();
+  consultantRequest = request;
   try {
     const url = query ? `/api/consultants?q=${encodeURIComponent(query)}` : "/api/consultants";
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: request.signal });
     const payload = await response.json();
     if (!payload.success) throw new Error(payload.error || "Unable to load consultants");
     const { hospitals = [], doctors = [] } = payload.data || {};
+    if (request.signal.aborted) return;
     const limitedHospitals = hospitals;
     const limitedDoctors = doctors;
     hospitalList.innerHTML = limitedHospitals.length
       ? limitedHospitals.map((item, index) => renderConsultantCard(item, {
           isDoctor: false,
           isHospital: true,
-          imageUrl: item.image_url || "",
+          imageUrl: item.thumbnail_url || item.image_url || "",
         })).join("")
       : '<div class="consultant-card"><p class="muted">No hospitals found.</p></div>';
     doctorList.innerHTML = limitedDoctors.length
       ? limitedDoctors.map((item, index) => renderConsultantCard(item, {
           isDoctor: true,
-          imageUrl: item.image_url || "",
+          imageUrl: item.thumbnail_url || item.image_url || "",
         })).join("")
       : '<div class="consultant-card"><p class="muted">No doctors found.</p></div>';
   } catch (error) {
+    if (request.signal.aborted) return;
     const errorMarkup = `<div class="consultant-card"><p class="muted">${error.message}</p></div>`;
     hospitalList.innerHTML = errorMarkup;
     doctorList.innerHTML = errorMarkup;
@@ -2796,6 +2808,11 @@ async function submitAuth(event) {
     }
 
     if (activeAuthMode === "signup") {
+      if (!fullName) {
+        setAuthInlineStatus("Please enter your name.", { isError: true });
+        authNameInput?.focus();
+        return;
+      }
       await runAuthSubmitProgress("SENDING OTP", async () => {
         const response = await fetch("/api/auth/signup", {
           method: "POST",
@@ -3645,6 +3662,51 @@ function enhanceFormSubmitButtons() {
 }
 
 function bindEvents() {
+  const gallery = pages.patient.querySelector(".auth-gallery");
+  const galleryImage = gallery.querySelector(".auth-gallery-image");
+  const galleryButtons = Array.from(gallery.querySelectorAll("[data-image]"));
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let galleryIndex = 0;
+  let galleryTimer;
+
+  function showGalleryImage(index) {
+    if (index === galleryIndex) return;
+    galleryIndex = index;
+    const button = galleryButtons[index];
+    galleryImage.src = button.dataset.image;
+    galleryImage.alt = button.dataset.description;
+    galleryButtons.forEach(choice => choice.setAttribute("aria-pressed", String(choice === button)));
+  }
+
+  function scheduleGallery() {
+    clearInterval(galleryTimer);
+    if (pages.patient.hidden || document.hidden || reducedMotion.matches) return;
+    galleryTimer = setInterval(() => {
+      if (!gallery.matches(":hover, :focus-within")) {
+        showGalleryImage((galleryIndex + 1) % galleryButtons.length);
+      }
+    }, 3000);
+  }
+
+  galleryButtons.forEach((button, index) => {
+    button.addEventListener("click", () => {
+      showGalleryImage(index);
+      scheduleGallery();
+    });
+  });
+  galleryImage.addEventListener("load", () => {
+    if (!reducedMotion.matches) {
+      galleryImage.animate(
+        [{ opacity: 0.55, transform: "translateX(16px)" }, { opacity: 1, transform: "translateX(0)" }],
+        { duration: 240, easing: "ease-out" }
+      );
+    }
+  });
+  new MutationObserver(scheduleGallery).observe(pages.patient, { attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("visibilitychange", scheduleGallery);
+  reducedMotion.addEventListener("change", scheduleGallery);
+  scheduleGallery();
+
   document.querySelectorAll('a[href^="/admin"]').forEach((link) => {
     if (!(link instanceof HTMLAnchorElement)) return;
     link.addEventListener("click", () => {
@@ -3981,7 +4043,10 @@ function bindEvents() {
   });
 
   consultantSearch?.addEventListener("input", (event) => {
-    loadConsultants(event.target.value.trim());
+    clearTimeout(consultantSearchTimer);
+    consultantRequest?.abort();
+    const query = event.target.value.trim();
+    consultantSearchTimer = setTimeout(() => loadConsultants(query), 180);
   });
   refreshConsultants?.addEventListener("click", () => loadConsultants(consultantSearch.value.trim()));
   consultantTabButtons.forEach((button) => {
@@ -4460,7 +4525,7 @@ function bindEvents() {
   });
 }
 
-(async function init() {
+window.cureHelpReady = (async function init() {
   initializeTheme();
   try {
     const params = new URLSearchParams(window.location.search);
@@ -4473,9 +4538,8 @@ function bindEvents() {
       applyAdminReturnToken(returnTo);
     }
 
-    const configRequest = fetchConfig();
     const profileRequest = fetchCurrentProfile();
-    await configRequest;
+    state.normals = JSON.parse(document.getElementById("app-config").textContent);
     bindEvents();
     initializeFormConstraints();
     setAuthMode(resetToken ? "reset" : "login");
