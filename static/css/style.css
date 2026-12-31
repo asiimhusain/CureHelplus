@@ -3363,8 +3363,29 @@ textarea {
   pointer-events: none;
 }
 
-#logout-button:is(:hover, :focus-visible) > span {
+#logout-button:not([aria-busy="true"]):is(:hover, :focus-visible) > span {
   display: block;
+}
+
+#logout-button[aria-busy="true"] > svg {
+  display: none;
+}
+
+#logout-button[aria-busy="true"]::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 650ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #logout-button[aria-busy="true"]::before {
+    animation: none;
+  }
 }
 
 .hidden {
@@ -3823,6 +3844,23 @@ textarea {
   filter: drop-shadow(0 5px 9px rgba(15, 23, 42, 0.14));
 }
 
+.risk-meter-colors {
+  width: 100%;
+  height: 100%;
+  background: conic-gradient(
+    from -3deg,
+    #22c55e 32.83%,
+    #eab308 35.5% 66.17%,
+    #ef4444 68.83%
+  );
+}
+
+.risk-meter-marker {
+  fill: var(--card-bg);
+  stroke: var(--text);
+  stroke-width: 2px;
+}
+
 .risk-meter-value {
   color: var(--text);
   font-size: clamp(20px, 3vw, 35px);
@@ -3884,6 +3922,7 @@ textarea {
 .chat-history {
   flex: 1;
   overflow-y: auto;
+  scrollbar-width: none;
   padding-right: 12px;
   margin-bottom: 20px;
 }
@@ -4523,7 +4562,9 @@ textarea {
 }
 
 .chatbot-modal-card {
-  width: min(100%, 900px);
+  --chatbot-body-height: calc(490px + clamp(0px, 100dvh - 622px, 108.4px));
+  zoom: 0.75;
+  width: min(100%, 1248px);
   background: var(--card-bg);
   border-radius: 25px;
   box-shadow: var(--shadow);
@@ -4568,7 +4609,7 @@ textarea {
   padding: 24px;
   display: flex;
   flex-direction: column;
-  height: 520px;
+  height: var(--chatbot-body-height);
   overflow: hidden;
 }
 
@@ -4633,6 +4674,7 @@ textarea {
 
   .chatbot-modal-body {
     padding: 20px;
+    height: min(var(--chatbot-body-height), calc(100dvh - 45px));
   }
 }
 
@@ -5353,28 +5395,6 @@ body:has(#dashboard.active #anemia-panel.active) {
 .modal-content,
 #ch-guide {
   zoom: 0.9;
-}
-
-/* Add seventy pixels to the chatbot conversation height. */
-.chatbot-modal-body {
-  height: 490px;
-}
-
-@media (max-width: 600px) {
-  .chatbot-modal-body {
-    height: min(490px, calc(100dvh - 45px));
-  }
-}
-
-.chatbot-modal-card {
-  zoom: 0.75;
-  width: min(100%, 1248px);
-  padding-block: clamp(0px, (100dvh - 622px) / 2, 54.2px);
-}
-
-.chatbot-modal-card > :is(.chatbot-modal-header, .chatbot-modal-body) {
-  width: min(100%, 1040px);
-  margin-inline: auto;
 }
 
 #chat-history .chat-message {

@@ -314,9 +314,10 @@ Chatbot dataset files expected in `bot_data/`:
 
 ## 🧪 Testing
 
-Run all tests:
+Install the development requirements and run all tests:
 
 ```bash
+pip install -r requirements-dev.txt
 pytest
 ```
 

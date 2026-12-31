@@ -9,15 +9,16 @@ import sys
 import json
 import secrets
 from io import BytesIO
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
-from typing import Any, Callable, Dict, List
+from typing import Any, Dict, List
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 import joblib
 import numpy as np
+import pandas as pd
 from dotenv import load_dotenv
 from flask import Flask, jsonify, make_response, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from flask_compress import Compress
@@ -59,17 +60,6 @@ MODEL_HEALTH_STATUS: Dict[str, Any] = {
 }
 _MODEL_HEALTH_LOCK = threading.Lock()
 _BACKGROUND_SERVICES_STARTED = False
-
-
-def profile_latency(metric_name: str):
-    def decorator(func: Callable):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            return func(*args, **kwargs)
-
-        return wrapper
-
-    return decorator
 
 
 def get_chatbot_response(message):
@@ -500,9 +490,27 @@ def _convert_to_float(payload: Dict[str, Any], key: str) -> float:
     if key not in payload:
         raise ValueError(f"Missing field: {key}")
     try:
-        return float(payload[key])
-    except (TypeError, ValueError):
+        value = float(payload[key])
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"Invalid value for {key}") from exc
+    if not np.isfinite(value):
         raise ValueError(f"Invalid value for {key}")
+    return value
+
+
+def _scale_tabular_features(scaler: Any, values: np.ndarray) -> np.ndarray:
+    feature_names = getattr(scaler, "feature_names_in_", None)
+    if feature_names is not None:
+        # The prediction routes assemble values in the corresponding training order.
+        return scaler.transform(pd.DataFrame(values, columns=feature_names))
+    return scaler.transform(values)
+
+
+def _prediction_gender(payload: Dict[str, Any], default: str) -> str:
+    gender = payload.get("gender", default)
+    if not isinstance(gender, str):
+        raise ValueError("Invalid value for gender")
+    return gender
 
 
 def _map_display_inputs(payload: Dict[str, Any], mapping: Dict[str, str]) -> Dict[str, Any]:
@@ -1442,11 +1450,20 @@ def dashboard_overview():
     probability_samples: List[float] = []
     timeline_by_disease: Dict[str, List[Dict[str, Any]]] = {}
 
+    def _timestamp_sort_key(record):
+        timestamp = record[1] or datetime.min
+        if timestamp.tzinfo is None:
+            return timestamp
+        return timestamp.astimezone(timezone.utc).replace(tzinfo=None)
+
     sorted_history = sorted(
-        prediction_history,
-        key=lambda entry: (_parse_iso_timestamp(entry.get("at")) or datetime.min),
+        ((entry, _parse_iso_timestamp(entry.get("at"))) for entry in prediction_history),
+        key=_timestamp_sort_key,
     )
-    for entry in sorted_history:
+    recent_start = max(0, len(sorted_history) - 10)
+    recent_highest = 0.0
+    recent_highest_disease = "-"
+    for index, (entry, timestamp) in enumerate(sorted_history):
         disease = str(entry.get("disease") or "Unknown")
         disease_counts[disease] = disease_counts.get(disease, 0) + 1
         payload = entry.get("payload") if isinstance(entry.get("payload"), dict) else {}
@@ -1467,11 +1484,16 @@ def dashboard_overview():
         else:
             progression["improved"] += 1
 
-        timestamp = _parse_iso_timestamp(entry.get("at")) or datetime.utcnow()
+        if index >= recent_start and score >= recent_highest:
+            recent_highest = score
+            recent_highest_disease = str(entry.get("disease") or "-")
+
+        timestamp = timestamp or datetime.utcnow()
+        timestamp_iso = timestamp.isoformat()
         timeline_by_disease.setdefault(disease, []).append(
             {
-                "at": timestamp.isoformat(),
-                "date": timestamp.strftime("%Y-%m-%d"),
+                "at": timestamp_iso,
+                "date": timestamp_iso[:10] if timestamp.year >= 1000 else timestamp.strftime("%Y-%m-%d"),
                 "value": round(score, 2),
             }
         )
@@ -1522,24 +1544,8 @@ def dashboard_overview():
 
     average_risk = (sum(probability_samples) / len(probability_samples)) if probability_samples else 0.0
 
-    latest_prediction_entry = sorted_history[-1] if sorted_history else None
+    latest_prediction_entry = sorted_history[-1][0] if sorted_history else None
     latest_prediction_at = str((latest_prediction_entry or {}).get("at") or "").strip() if latest_prediction_entry else ""
-    recent_slice = sorted_history[-10:] if sorted_history else []
-    recent_highest = 0.0
-    recent_highest_disease = "-"
-    for entry in recent_slice:
-        payload = entry.get("payload") if isinstance(entry.get("payload"), dict) else {}
-        probability = payload.get("prob", payload.get("probability"))
-        try:
-            score = float(probability)
-        except (TypeError, ValueError):
-            score = 0.0
-        if score <= 1.0 and probability is not None:
-            score = score * 100.0
-        score = max(0.0, min(100.0, score))
-        if score >= recent_highest:
-            recent_highest = score
-            recent_highest_disease = str(entry.get("disease") or "-")
 
     active_disease = max(disease_counts.items(), key=lambda item: item[1])[0] if disease_counts else "-"
 
@@ -1665,7 +1671,6 @@ def export_full_history():
 
 
 @app.route("/api/profile", methods=["POST"])
-@profile_latency("api.profile.create")
 @_require_auth
 def create_profile():
     file_storage = None
@@ -1821,17 +1826,18 @@ def delete_profile(profile_id: str):
 
 
 @app.route("/api/diabetes", methods=["POST"])
-@profile_latency("api.predict.diabetes")
 @_require_auth
 def predict_diabetes():
     data = request.get_json(force=True, silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "error": "Expected a JSON object."}), 400
     try:
         models = _get_models()
     except Exception:
         return jsonify({"success": False, "error": "Prediction models are unavailable."}), 503
 
     try:
-        gender = data.get("gender", "Female")
+        gender = _prediction_gender(data, "Female")
         pregnancies = _convert_to_float(data, "pregnancies") if gender.lower() == "female" else 0.0
         inputs = {
             "Pregnancies": pregnancies,
@@ -1856,7 +1862,7 @@ def predict_diabetes():
         inputs["Diabetes Pedigree Function"],
         inputs["Age"],
     ]], dtype=np.float64)
-    arr_scaled = models["diabetes_scaler"].transform(arr)
+    arr_scaled = _scale_tabular_features(models["diabetes_scaler"], arr)
     probability = float(models["diabetes_model"].predict_proba(arr_scaled)[0][1] * 100)
 
     display_inputs = _map_display_inputs({**data, **{"pregnancies": pregnancies}}, DIABETES_INPUT_LABELS)
@@ -1882,17 +1888,18 @@ def predict_diabetes():
 
 
 @app.route("/api/heart", methods=["POST"])
-@profile_latency("api.predict.heart")
 @_require_auth
 def predict_heart():
     data = request.get_json(force=True, silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "error": "Expected a JSON object."}), 400
     try:
         models = _get_models()
     except Exception:
         return jsonify({"success": False, "error": "Prediction models are unavailable."}), 503
 
     try:
-        gender = data.get("gender", "Male")
+        gender = _prediction_gender(data, "Male")
         sex_code = 1 if gender.lower() == "male" else 0
         cp_value = str(data.get("chest_pain_type", "1"))
         fbs_value = data.get("fasting_bs", "No")
@@ -1939,7 +1946,7 @@ def predict_heart():
         inputs["Major Vessels (ca)"],
         inputs["Thal"],
     ]], dtype=np.float64)
-    arr_scaled = models["heart_scaler"].transform(arr)
+    arr_scaled = _scale_tabular_features(models["heart_scaler"], arr)
     probability = float(models["heart_model"].predict_proba(arr_scaled)[0][1] * 100)
 
     display_inputs = _map_display_inputs({**data, **{"gender": gender}}, HEART_INPUT_LABELS)
@@ -1973,17 +1980,18 @@ def predict_heart():
 
 
 @app.route("/api/anemia", methods=["POST"])
-@profile_latency("api.predict.anemia")
 @_require_auth
 def predict_anemia():
     data = request.get_json(force=True, silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "error": "Expected a JSON object."}), 400
     try:
         models = _get_models()
     except Exception:
         return jsonify({"success": False, "error": "Prediction models are unavailable."}), 503
 
     try:
-        gender = data.get("gender", "Female")
+        gender = _prediction_gender(data, "Female")
         input_array = np.array([
             _convert_to_float(data, "rbc"),
             _convert_to_float(data, "hemoglobin"),
@@ -2002,7 +2010,7 @@ def predict_anemia():
     except ValueError as exc:
         return jsonify({"success": False, "error": str(exc)}), 400
 
-    input_scaled = models["anemia_scaler"].transform(input_array)
+    input_scaled = _scale_tabular_features(models["anemia_scaler"], input_array)
     risk_prob = float(models["anemia_risk_model"].predict_proba(input_scaled)[0][1] * 100)
 
     try:
@@ -2035,7 +2043,6 @@ def predict_anemia():
 
 
 @app.route("/api/pneumonia", methods=["POST"])
-@profile_latency("api.predict.pneumonia")
 @_require_auth
 def predict_pneumonia():
     if request.content_type is None or "multipart/form-data" not in request.content_type.lower():
@@ -2121,7 +2128,6 @@ def predict_pneumonia():
 
 
 @app.route("/api/tuberculosis", methods=["POST"])
-@profile_latency("api.predict.tuberculosis")
 @_require_auth
 def predict_tuberculosis():
     if request.content_type is None or "multipart/form-data" not in request.content_type.lower():
@@ -2262,7 +2268,6 @@ def consultants():
 @app.route("/api/reset", methods=["POST"])
 @_require_auth
 def reset_session():
-    user_id = session.get("auth_user_id")
     session.pop("current_profile_id", None)
     session.pop("current_profile_name", None)
     session.pop("current_profile_gender", None)

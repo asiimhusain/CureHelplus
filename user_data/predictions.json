@@ -666,7 +666,7 @@
         "normal_values": {
           "Pneumonia Score": 82.0
         },
-        "xray_image_path": "/uploads/xray_history/3ce27f1b-3e93-455d-a5d3-5b639e575292_20261231141555964213.jpeg"
+        "xray_image_path": null
       },
       "at": "2026-12-31T14:15:55Z"
     },
@@ -684,7 +684,7 @@
         "normal_values": {
           "Tuberculosis Score": 50.0
         },
-        "xray_image_path": "/uploads/xray_history/3ce27f1b-3e93-455d-a5d3-5b639e575292_20261231141707039984.jpeg"
+        "xray_image_path": null
       },
       "at": "2026-12-31T14:17:07Z"
     },
@@ -702,7 +702,7 @@
         "normal_values": {
           "Tuberculosis Score": 50.0
         },
-        "xray_image_path": "/uploads/xray_history/3ce27f1b-3e93-455d-a5d3-5b639e575292_20261231141725482664.jpeg"
+        "xray_image_path": null
       },
       "at": "2026-12-31T14:17:25Z"
     },
@@ -720,7 +720,7 @@
         "normal_values": {
           "Tuberculosis Score": 50.0
         },
-        "xray_image_path": "/uploads/xray_history/3ce27f1b-3e93-455d-a5d3-5b639e575292_20261231141910437390.jpeg"
+        "xray_image_path": null
       },
       "at": "2026-12-31T14:19:10Z"
     },
@@ -921,6 +921,186 @@
         }
       },
       "at": "2026-12-31T14:50:29Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 42.25,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "134",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-31T15:12:27Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 20.25,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-31T15:12:46Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 20.25,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-31T15:12:57Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 86.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "48",
+          "BMI": "34.2",
+          "Glucose": "185",
+          "Blood Pressure": "145",
+          "Pregnancies": 4.0,
+          "Skin Thickness": "35",
+          "Insulin": "210",
+          "Diabetes Pedigree Function": "0.92"
+        }
+      },
+      "at": "2026-12-31T15:13:08Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 20.25,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-31T15:20:25Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 86.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "48",
+          "BMI": "34.2",
+          "Glucose": "185",
+          "Blood Pressure": "145",
+          "Pregnancies": 4.0,
+          "Skin Thickness": "35",
+          "Insulin": "210",
+          "Diabetes Pedigree Function": "0.92"
+        }
+      },
+      "at": "2026-12-31T15:20:39Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 20.25,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-31T15:22:45Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 22.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.71"
+        }
+      },
+      "at": "2026-12-31T15:33:09Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 86.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "48",
+          "BMI": "34.2",
+          "Glucose": "185",
+          "Blood Pressure": "145",
+          "Pregnancies": 4.0,
+          "Skin Thickness": "35",
+          "Insulin": "210",
+          "Diabetes Pedigree Function": "0.92"
+        }
+      },
+      "at": "2026-12-31T15:34:53Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 86.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "48",
+          "BMI": "34.2",
+          "Glucose": "185",
+          "Blood Pressure": "145",
+          "Pregnancies": 4.0,
+          "Skin Thickness": "35",
+          "Insulin": "210",
+          "Diabetes Pedigree Function": "0.92"
+        }
+      },
+      "at": "2026-12-31T15:37:21Z"
     }
   ]
 }

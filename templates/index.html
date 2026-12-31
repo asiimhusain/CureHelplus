@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>CureHelp</title>
     <link rel="icon" type="image/png" href="{{ asset_url('assets/curehelp.png') }}" />
-    <link rel="preload" as="image" href="{{ asset_url('assets/landing-poster.webp') }}" fetchpriority="high" />
     <link rel="preload" as="font" type="font/woff2" href="{{ url_for('static', filename='fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2') }}" crossorigin />
     <link rel="stylesheet" href="{{ asset_url('css/fonts.css') }}" />
     <script>
@@ -54,8 +53,7 @@
             <div class="ch-backdrop" aria-hidden="true">
                 <video id="ch-film" muted playsinline loop preload="none"
                     data-desktop-src="{{ asset_url('assets/vids/landing-full.mp4') }}"
-                    data-mobile-src="{{ asset_url('assets/vids/landing-full-mobile.mp4') }}"
-                    poster="{{ asset_url('assets/landing-poster.webp') }}"></video>
+                    data-mobile-src="{{ asset_url('assets/vids/landing-full-mobile.mp4') }}"></video>
             </div>
             <div class="ch-wrap ch-main">
                 <div class="ch-hero">

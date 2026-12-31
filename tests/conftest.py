@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from profile_manager import ProfileManager
+from user_data_store import UserDataStore
 
 
 class DummyScaler:
@@ -95,6 +96,9 @@ class DummyEncoder:
 
 @pytest.fixture()
 def app_client(monkeypatch, tmp_path):
+    for name in ("DATABASE_URL", "TEST_USER_EMAIL", "TEST_USER_PASSWORD"):
+        monkeypatch.setenv(name, "")
+    monkeypatch.setenv("MODEL_WARMUP_ENABLED", "false")
     dummy_models: Dict[str, Any] = {
         "diabetes_model.pkl": DummyProbModel(0.72),
         "diabetes_scaler.pkl": DummyScaler(),
@@ -122,10 +126,12 @@ def app_client(monkeypatch, tmp_path):
 
     temp_profiles = tmp_path / "profiles.json"
     manager = ProfileManager(str(temp_profiles))
-    app_module.profile_manager = manager
+    monkeypatch.setattr(app_module, "profile_manager", manager)
     import profile_manager as profile_module
 
-    profile_module.profile_manager = manager
+    monkeypatch.setattr(profile_module, "profile_manager", manager)
+    monkeypatch.setattr(app_module, "user_data_store", UserDataStore(str(tmp_path / "user_data")))
+    monkeypatch.setattr(app_module, "XRAY_HISTORY_UPLOAD_DIR", str(tmp_path / "xray_history"))
 
     def fake_recommendations(disease, risk):
         return {
@@ -152,3 +158,18 @@ def app_client(monkeypatch, tmp_path):
         yield app_module, client
 
     app_module.MODELS.clear()
+
+
+@pytest.fixture()
+def authenticated_app_client(app_client, monkeypatch):
+    app_module, client = app_client
+    monkeypatch.setattr(app_module, "_auth_available", lambda: True)
+    monkeypatch.setattr(
+        app_module.auth_manager,
+        "validate_session",
+        lambda session_id, user_id: (session_id, user_id) == ("test-session", "test-user"),
+    )
+    with client.session_transaction() as saved_session:
+        saved_session["auth_user_id"] = "test-user"
+        saved_session["auth_session_id"] = "test-session"
+    return app_module, client

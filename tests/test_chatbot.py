@@ -3,6 +3,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 import zipfile
+from collections import OrderedDict
 
 import chatbot
 from chatbot import (
@@ -130,6 +131,24 @@ def test_get_chatbot_response_with_mocked_datasets(monkeypatch, sample_datasets)
     monkeypatch.setattr(chatbot, "load_datasets", lambda: sample_datasets)
     response = chatbot.get_chatbot_response("What are the symptoms of diabetes?")
     assert response["analysis"]["faq_answer"]
+
+
+def test_chat_response_cache_refreshes_after_dataset_change(monkeypatch, sample_datasets):
+    version = "first"
+    monkeypatch.setattr(chatbot, "_dataset_version_token", lambda _: version)
+    monkeypatch.setattr(chatbot, "_CHAT_RESPONSE_CACHE", OrderedDict())
+    monkeypatch.setattr(chatbot, "CHAT_CACHE_TTL_SECONDS", 60)
+    monkeypatch.setattr(chatbot, "load_datasets", lambda *_: sample_datasets)
+    monkeypatch.setattr(chatbot, "_build_chat_indexes", lambda _, dataset_version: dataset_version)
+    monkeypatch.setattr(chatbot, "process_user_input", lambda _, *, indexes: indexes)
+    monkeypatch.setattr(chatbot, "format_chatbot_reply", lambda _, analysis: {"message": analysis})
+
+    response = chatbot.get_chatbot_response("A test question?")
+    response["message"] = "changed by caller"
+    assert chatbot.get_chatbot_response("A test question?") == {"message": "first"}
+
+    version = "second"
+    assert chatbot.get_chatbot_response("A test question?") == {"message": "second"}
 
 
 def test_get_chatbot_response_raises_when_datasets_missing(monkeypatch):

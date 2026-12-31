@@ -8,6 +8,7 @@ import os
 import re
 import threading
 import time
+from collections import OrderedDict
 from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
@@ -21,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 CHAT_CACHE_TTL_SECONDS = int(os.getenv("CHAT_CACHE_TTL_SECONDS", "300"))
 _CHAT_CACHE_LOCK = threading.Lock()
-_CHAT_RESPONSE_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_CHAT_RESPONSE_CACHE: OrderedDict[Tuple[str, str], Tuple[float, Dict[str, Any]]] = OrderedDict()
 
 
 def _normalise_query(user_input: str) -> str:
@@ -786,12 +787,14 @@ def get_chatbot_response(user_input: str) -> Dict[str, Any]:
     if not datasets or all(df is None for df in datasets):
         raise RuntimeError("Chatbot currently on the upgradation/maintenance")
 
-    key = _normalise_query(user_input)
-    if key and CHAT_CACHE_TTL_SECONDS > 0:
+    query = _normalise_query(user_input)
+    cache_key = (dataset_version, query)
+    cache_enabled = bool(query) and CHAT_CACHE_TTL_SECONDS > 0
+    if cache_enabled:
         with _CHAT_CACHE_LOCK:
-            cached = _CHAT_RESPONSE_CACHE.get(key)
-            if cached and (time.time() - cached[0] <= CHAT_CACHE_TTL_SECONDS):
-                return deepcopy(cached[1])
+            cached = _CHAT_RESPONSE_CACHE.get(cache_key)
+        if cached and time.monotonic() - cached[0] <= CHAT_CACHE_TTL_SECONDS:
+            return deepcopy(cached[1])
 
     try:
         indexes = _build_chat_indexes("bot_data", dataset_version)
@@ -801,12 +804,13 @@ def get_chatbot_response(user_input: str) -> Dict[str, Any]:
     analysis = process_user_input(user_input, indexes=indexes)
     reply = format_chatbot_reply(user_input, analysis)
 
-    if key and CHAT_CACHE_TTL_SECONDS > 0:
+    if cache_enabled:
+        cached_reply = deepcopy(reply)
         with _CHAT_CACHE_LOCK:
-            _CHAT_RESPONSE_CACHE[key] = (time.time(), deepcopy(reply))
+            _CHAT_RESPONSE_CACHE[cache_key] = (time.monotonic(), cached_reply)
+            _CHAT_RESPONSE_CACHE.move_to_end(cache_key)
             if len(_CHAT_RESPONSE_CACHE) > 500:
-                oldest_key = min(_CHAT_RESPONSE_CACHE.items(), key=lambda item: item[1][0])[0]
-                _CHAT_RESPONSE_CACHE.pop(oldest_key, None)
+                _CHAT_RESPONSE_CACHE.popitem(last=False)
 
     return reply
 

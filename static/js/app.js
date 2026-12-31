@@ -298,7 +298,6 @@ const consultantViews = Array.from(document.querySelectorAll(".consultant-view")
 
 const state = {
   profile: null,
-  predictions: {},
   normals: {},
   chatHistory: [],
   historyFilter: "all",
@@ -474,12 +473,14 @@ function mapAuthErrorMessage(rawMessage = "", mode = "") {
 }
 
 async function logoutUser() {
+  let sessionEnded = false;
   try {
-    await fetch("/api/auth/logout-all", { method: "POST" });
+    const response = await fetch("/api/auth/logout-all", { method: "POST" });
+    sessionEnded = response.ok;
   } catch (_) {
     /* noop fallback */
   }
-  await resetSession({ redirect: true, recordHistory: false });
+  await resetSession({ redirect: true, recordHistory: false, sessionEnded });
   updateHistoryState({ page: "landing", tab: "diabetes" }, { replace: true });
 }
 
@@ -499,8 +500,8 @@ const diseaseTabLabels = {
   heart: "Coronary Artery Disease",
   anemia: "Anemia",
 };
-const PNEUMONIA_ALLOWED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png"]);
-const PNEUMONIA_ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/jpg", "application/octet-stream"]);
+const XRAY_ALLOWED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png"]);
+const XRAY_ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/jpg", "application/octet-stream"]);
 const MAX_XRAY_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
 let modalOpenCount = 0;
 let chatTypingIndicator = null;
@@ -1092,7 +1093,7 @@ function initializePredictionSteps(form) {
   });
 }
 
-function isValidPneumoniaImage(file) {
+function isValidXrayImage(file) {
   if (!file) {
     return { valid: false, message: "Please upload a chest X-ray image." };
   }
@@ -1100,34 +1101,11 @@ function isValidPneumoniaImage(file) {
   const extension = getFileExtension(file.name || "");
   const mimeType = (file.type || "").toLowerCase();
 
-  if (!PNEUMONIA_ALLOWED_EXTENSIONS.has(extension) && !PNEUMONIA_ALLOWED_MIME_TYPES.has(mimeType)) {
+  if (!XRAY_ALLOWED_EXTENSIONS.has(extension) && !XRAY_ALLOWED_MIME_TYPES.has(mimeType)) {
     return { valid: false, message: "Unsupported image type. Please upload JPG, JPEG, or PNG." };
   }
 
-  if (!PNEUMONIA_ALLOWED_EXTENSIONS.has(extension)) {
-    return { valid: false, message: "Unsupported image extension. Allowed: .jpg, .jpeg, .png." };
-  }
-
-  if ((file.size || 0) > MAX_XRAY_IMAGE_SIZE_BYTES) {
-    return { valid: false, message: "Image size must be 10MB or smaller." };
-  }
-
-  return { valid: true, message: "" };
-}
-
-function isValidTuberculosisImage(file) {
-  if (!file) {
-    return { valid: false, message: "Please upload a chest X-ray image." };
-  }
-
-  const extension = getFileExtension(file.name || "");
-  const mimeType = (file.type || "").toLowerCase();
-
-  if (!PNEUMONIA_ALLOWED_EXTENSIONS.has(extension) && !PNEUMONIA_ALLOWED_MIME_TYPES.has(mimeType)) {
-    return { valid: false, message: "Unsupported image type. Please upload JPG, JPEG, or PNG." };
-  }
-
-  if (!PNEUMONIA_ALLOWED_EXTENSIONS.has(extension)) {
+  if (!XRAY_ALLOWED_EXTENSIONS.has(extension)) {
     return { valid: false, message: "Unsupported image extension. Allowed: .jpg, .jpeg, .png." };
   }
 
@@ -1235,7 +1213,6 @@ function initReferenceFileUpload(input) {
     openPicker();
   });
 
-  browse?.addEventListener("click", openPicker);
   browse?.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -1243,7 +1220,7 @@ function initReferenceFileUpload(input) {
     }
   });
 
-  input.addEventListener("change", () => {
+  const syncFile = () => {
     const file = input.files?.[0];
     if (!file) {
       if (prompt) prompt.textContent = promptDefaultText;
@@ -1255,7 +1232,9 @@ function initReferenceFileUpload(input) {
     if (prompt) prompt.textContent = file.name || "Selected file";
     if (browse) browse.textContent = "change";
     if (meta) meta.textContent = formatFileSize(file.size);
-  });
+  };
+  input.addEventListener("change", syncFile);
+  input.form?.addEventListener("reset", () => queueMicrotask(syncFile));
 }
 
 function parseDobDdMmYyyy(value) {
@@ -1755,8 +1734,12 @@ async function fetchCurrentProfile(payload = null) {
     }
     if (!payload.success) throw new Error(payload.error || "Unable to fetch auth state");
     const authenticated = Boolean(payload.authenticated);
+    const user = authenticated ? payload.user : null;
+    if (state.auth.user?.id !== user?.id || state.auth.authenticated !== authenticated) {
+      invalidateDashboardOverview();
+    }
     state.auth.authenticated = authenticated;
-    state.auth.user = authenticated ? payload.user : null;
+    state.auth.user = user;
 
     const profilePayload = authenticated
       ? {
@@ -1777,6 +1760,7 @@ async function fetchCurrentProfile(payload = null) {
     return state.profile;
   } catch (error) {
     console.warn("Failed to restore auth status", error);
+    invalidateDashboardOverview();
     state.auth.authenticated = false;
     state.auth.user = null;
     state.profile = null;
@@ -1952,19 +1936,22 @@ function buildBarChart(container, disease, inputs = {}, normals = {}) {
 
 function renderRiskMeter(id, value, label) {
   const percentage = Number(value.toFixed(1));
+  const angle = percentage * Math.PI / 50;
+  const markerX = 120 + 106 * Math.sin(angle);
+  const markerY = 120 - 106 * Math.cos(angle);
   return `
     <div class="risk-meter" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage}" aria-valuetext="${percentage}%">
       <svg viewBox="0 0 240 240" aria-hidden="true">
         <defs>
-          <linearGradient id="${id}-blue" x1="1" y1="0" x2="0" y2="0">
-            <stop stop-color="#278ff0" />
-            <stop offset="1" stop-color="#3535ed" />
-          </linearGradient>
+          <mask id="${id}-arc" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
+            ${percentage > 0 ? `<circle cx="120" cy="120" r="106" pathLength="100" fill="none" stroke="white" stroke-width="9" stroke-linecap="round" stroke-dasharray="${percentage} 100" transform="rotate(-90 120 120)" />` : ""}
+          </mask>
         </defs>
         <circle class="risk-meter-center" cx="120" cy="120" r="60" />
-        <g fill="none" stroke-width="9" stroke-linecap="round" transform="rotate(-90 120 120)">
-          ${percentage > 0 ? `<circle cx="120" cy="120" r="106" pathLength="100" stroke="url(#${id}-blue)" stroke-dasharray="${percentage} 100" />` : ""}
-        </g>
+        ${percentage > 0 ? `<foreignObject width="240" height="240" mask="url(#${id}-arc)">
+          <div xmlns="http://www.w3.org/1999/xhtml" class="risk-meter-colors"></div>
+        </foreignObject>` : ""}
+        <circle class="risk-meter-marker" cx="${markerX}" cy="${markerY}" r="5.5" />
       </svg>
       <span class="risk-meter-value" aria-hidden="true">${percentage}%</span>
     </div>
@@ -2120,6 +2107,18 @@ function restorePanelInputs(panel) {
   }
 }
 
+function renderPredictionError(resultId, message) {
+  const container = document.getElementById(resultId);
+  if (!container) return;
+  const card = document.createElement("div");
+  card.className = "result-card";
+  const description = document.createElement("p");
+  description.className = "muted";
+  description.textContent = message;
+  card.append(description);
+  container.replaceChildren(card);
+}
+
 async function submitPrediction(form, url, resultId) {
   if (typeof form?.reportValidity === "function" && !form.reportValidity()) {
     return;
@@ -2159,48 +2158,42 @@ async function submitPrediction(form, url, resultId) {
       throw new Error(payload.error || "Prediction failed");
     }
 
-    state.predictions = state.predictions || {};
-    const diseaseKey = (payload.disease || "").toLowerCase() || resultId;
-    state.predictions[diseaseKey] = payload;
     await renderRiskView(resultId, payload);
     hidePanelInputs(resultId);
     await loaderDelay.finish();
     panel?.classList.remove("loader-hidden");
     loadUserDashboardOverview();
   } catch (error) {
-    const container = document.getElementById(resultId);
-    if (container) {
-      container.innerHTML = `<div class="result-card"><p class="muted">${error.message}</p></div>`;
-    }
+    renderPredictionError(resultId, error.message);
     await loaderDelay.finish();
     panel?.classList.remove("loader-hidden");
     panel?.classList.remove("result-only");
   }
 }
 
-async function submitPneumoniaPrediction() {
-  if (typeof pneumoniaForm?.reportValidity === "function" && !pneumoniaForm.reportValidity()) {
+async function submitXrayPrediction(form, imageInput, disease) {
+  if (typeof form?.reportValidity === "function" && !form.reportValidity()) {
     return;
   }
 
-  const imageFile = pneumoniaImageInput?.files?.[0] || null;
-  const validation = isValidPneumoniaImage(imageFile);
+  const imageFile = imageInput?.files?.[0] || null;
+  const validation = isValidXrayImage(imageFile);
   if (!validation.valid) {
     alert(validation.message);
     return;
   }
 
-  const resultId = "pneumonia-result";
-  const panel = pneumoniaForm?.closest(".tab-panel");
+  const resultId = `${disease}-result`;
+  const panel = form?.closest(".tab-panel");
   panel?.classList.add("loader-hidden");
   const loaderDelay = startLoaderDelay(2800);
 
   try {
     const uploadedImageDataUrl = await fileToDataUrl(imageFile);
-    const formData = new FormData(pneumoniaForm);
+    const formData = new FormData(form);
     const multipart = createMultipartRequest(formData);
 
-    const response = await fetch("/api/pneumonia", {
+    const response = await fetch(`/api/${disease}`, {
       method: "POST",
       headers: {
         "Content-Type": multipart.contentType,
@@ -2223,81 +2216,13 @@ async function submitPneumoniaPrediction() {
 
     payload.uploaded_image_data_url = uploadedImageDataUrl;
 
-    state.predictions = state.predictions || {};
-    state.predictions.pneumonia = payload;
     await renderRiskView(resultId, payload);
     hidePanelInputs(resultId);
     await loaderDelay.finish();
     panel?.classList.remove("loader-hidden");
     loadUserDashboardOverview();
   } catch (error) {
-    const container = document.getElementById(resultId);
-    if (container) {
-      container.innerHTML = `<div class="result-card"><p class="muted">${error.message}</p></div>`;
-    }
-    await loaderDelay.finish();
-    panel?.classList.remove("loader-hidden");
-    panel?.classList.remove("result-only");
-  }
-}
-
-async function submitTuberculosisPrediction() {
-  if (typeof tuberculosisForm?.reportValidity === "function" && !tuberculosisForm.reportValidity()) {
-    return;
-  }
-
-  const imageFile = tuberculosisImageInput?.files?.[0] || null;
-  const validation = isValidTuberculosisImage(imageFile);
-  if (!validation.valid) {
-    alert(validation.message);
-    return;
-  }
-
-  const resultId = "tuberculosis-result";
-  const panel = tuberculosisForm?.closest(".tab-panel");
-  panel?.classList.add("loader-hidden");
-  const loaderDelay = startLoaderDelay(2800);
-
-  try {
-    const uploadedImageDataUrl = await fileToDataUrl(imageFile);
-    const formData = new FormData(tuberculosisForm);
-    const multipart = createMultipartRequest(formData);
-
-    const response = await fetch("/api/tuberculosis", {
-      method: "POST",
-      headers: {
-        "Content-Type": multipart.contentType,
-      },
-      body: multipart.body,
-    });
-
-    let payload;
-    const contentType = response.headers.get("content-type") || "";
-    if (contentType.includes("application/json")) {
-      payload = await response.json();
-    } else {
-      const responseText = await response.text();
-      throw new Error(responseText || "Unexpected server response.");
-    }
-
-    if (!response.ok || !payload.success) {
-      throw new Error(payload.error || "Prediction failed");
-    }
-
-    payload.uploaded_image_data_url = uploadedImageDataUrl;
-
-    state.predictions = state.predictions || {};
-    state.predictions.tuberculosis = payload;
-    await renderRiskView(resultId, payload);
-    hidePanelInputs(resultId);
-    await loaderDelay.finish();
-    panel?.classList.remove("loader-hidden");
-    loadUserDashboardOverview();
-  } catch (error) {
-    const container = document.getElementById(resultId);
-    if (container) {
-      container.innerHTML = `<div class="result-card"><p class="muted">${error.message}</p></div>`;
-    }
+    renderPredictionError(resultId, error.message);
     await loaderDelay.finish();
     panel?.classList.remove("loader-hidden");
     panel?.classList.remove("result-only");
@@ -3339,7 +3264,7 @@ function renderPastHealthInputs(entries = []) {
   });
 }
 
-async function hydrateUserDashboard(overview = {}) {
+async function hydrateUserDashboard(overview = {}, generation = dashboardOverviewGeneration) {
   const summary = overview.summary || {};
   const profile = summary.profile || {};
   const charts = overview.charts || {};
@@ -3485,6 +3410,7 @@ async function hydrateUserDashboard(overview = {}) {
   try {
     await ensurePlotlyLoaded();
   } catch (error) {
+    if (generation !== dashboardOverviewGeneration) return;
     console.warn("Unable to render dashboard charts", error);
     ["user-progress-bar-chart", "user-prediction-donut-chart", "user-prediction-timeline-chart"]
       .forEach((id) => {
@@ -3493,6 +3419,7 @@ async function hydrateUserDashboard(overview = {}) {
       });
     return;
   }
+  if (generation !== dashboardOverviewGeneration) return;
 
   const barData = Array.isArray(charts.bar) ? charts.bar : [];
   const donutData = Array.isArray(charts.donut) ? charts.donut : [];
@@ -3775,6 +3702,14 @@ const DASHBOARD_OVERVIEW_CACHE_TTL_MS = 12000;
 let dashboardOverviewCache = null;
 let dashboardOverviewCacheAt = 0;
 let dashboardOverviewRequest = null;
+let dashboardOverviewGeneration = 0;
+
+function invalidateDashboardOverview() {
+  dashboardOverviewGeneration += 1;
+  dashboardOverviewCache = null;
+  dashboardOverviewCacheAt = 0;
+  dashboardOverviewRequest = null;
+}
 
 async function loadUserDashboardOverview(force = true, options = {}) {
   if (!state.auth.authenticated) return;
@@ -3799,18 +3734,24 @@ async function loadUserDashboardOverview(force = true, options = {}) {
       return;
     }
 
-    dashboardOverviewRequest = (async () => {
-        const response = await fetch("/api/dashboard/overview");
-        const payload = await response.json();
-        if (!response.ok || !payload.success) {
-          throw new Error(payload.error || "Unable to load dashboard overview");
-        }
-        dashboardOverviewCache = payload;
-        dashboardOverviewCacheAt = Date.now();
-        await hydrateUserDashboard(payload);
-      })();
-
-    await dashboardOverviewRequest;
+    const generation = dashboardOverviewGeneration;
+    const request = (async () => {
+      const response = await fetch("/api/dashboard/overview");
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error || "Unable to load dashboard overview");
+      }
+      if (generation !== dashboardOverviewGeneration) return;
+      dashboardOverviewCache = payload;
+      dashboardOverviewCacheAt = Date.now();
+      await hydrateUserDashboard(payload);
+    })();
+    dashboardOverviewRequest = request;
+    try {
+      await request;
+    } finally {
+      if (dashboardOverviewRequest === request) dashboardOverviewRequest = null;
+    }
   } catch (error) {
     console.warn("Failed to load user dashboard overview", error);
   } finally {
@@ -3820,18 +3761,19 @@ async function loadUserDashboardOverview(force = true, options = {}) {
     if (showLoader) {
       dashboardPanel?.classList.remove("loader-hidden");
     }
-    dashboardOverviewRequest = null;
   }
 }
 
 async function resetSession(options = {}) {
-  const { redirect = true, recordHistory = true } = options;
-  await fetch("/api/auth/logout", { method: "POST" });
-  await fetch("/api/reset", { method: "POST" });
+  const { redirect = true, recordHistory = true, sessionEnded = false } = options;
+  if (!sessionEnded) {
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (!response.ok) await fetch("/api/reset", { method: "POST" });
+  }
+  invalidateDashboardOverview();
   state.profile = null;
   state.auth.authenticated = false;
   state.auth.user = null;
-  state.predictions = {};
   ["diabetes-result", "heart-result", "anemia-result", "pneumonia-result", "tuberculosis-result"].forEach((id) => {
     const container = document.getElementById(id);
     if (container) container.innerHTML = "";
@@ -4061,12 +4003,17 @@ function bindEvents() {
   });
 
   logoutButton?.addEventListener("click", async () => {
+    if (logoutButton.disabled) return;
     logoutButton.disabled = true;
+    logoutButton.setAttribute("aria-busy", "true");
+    logoutButton.setAttribute("aria-label", "Logging out");
     try {
       await logoutUser();
     } catch (error) {
       console.error("Unable to complete logout", error);
     } finally {
+      logoutButton.removeAttribute("aria-busy");
+      logoutButton.setAttribute("aria-label", "Log out");
       logoutButton.disabled = false;
     }
   });
@@ -4226,8 +4173,8 @@ function bindEvents() {
   });
 
   bindFileDropZone(medicalReportInput, isValidReportFile);
-  bindFileDropZone(pneumoniaImageInput, isValidPneumoniaImage);
-  bindFileDropZone(tuberculosisImageInput, isValidTuberculosisImage);
+  bindFileDropZone(pneumoniaImageInput, isValidXrayImage);
+  bindFileDropZone(tuberculosisImageInput, isValidXrayImage);
   initReferenceFileUpload(pneumoniaImageInput);
   initReferenceFileUpload(tuberculosisImageInput);
 
@@ -4248,12 +4195,12 @@ function bindEvents() {
 
   pneumoniaForm?.addEventListener("submit", (event) => {
     event.preventDefault();
-    submitPneumoniaPrediction();
+    submitXrayPrediction(pneumoniaForm, pneumoniaImageInput, "pneumonia");
   });
 
   tuberculosisForm?.addEventListener("submit", (event) => {
     event.preventDefault();
-    submitTuberculosisPrediction();
+    submitXrayPrediction(tuberculosisForm, tuberculosisImageInput, "tuberculosis");
   });
 
   chatForm?.addEventListener("submit", submitChat);
