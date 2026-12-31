@@ -867,25 +867,26 @@ function buildPredictionSlider(input, name, host) {
       return true;
     };
     let repeatTimer;
-    let didRepeat = false;
+    let repeatCount = 0;
     const stopRepeat = () => clearTimeout(repeatTimer);
     const repeat = () => {
-      didRepeat = true;
-      if (changeValue()) repeatTimer = setTimeout(repeat, 75);
+      repeatCount += 1;
+      const delay = Math.max(20, 44 - repeatCount * 4);
+      if (changeValue()) repeatTimer = setTimeout(repeat, delay);
     };
 
     button.addEventListener("pointerdown", (event) => {
       if (!event.isPrimary || event.button !== 0) return;
       stopRepeat();
-      didRepeat = false;
+      repeatCount = 0;
       button.setPointerCapture(event.pointerId);
-      repeatTimer = setTimeout(repeat, 300);
+      repeatTimer = setTimeout(repeat, 250);
     });
     for (const event of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) {
       button.addEventListener(event, stopRepeat);
     }
     button.addEventListener("click", (event) => {
-      if (event.detail === 0 || !didRepeat) changeValue();
+      if (event.detail === 0 || repeatCount === 0) changeValue();
     });
   }
   const valueTrack = document.createElement("div");
@@ -1075,6 +1076,20 @@ function initializePredictionSteps(form) {
   panels.after(actions);
   form.append(layout);
   showStep(0);
+
+  const centerCard = () => {
+    const height = layout.getBoundingClientRect().height;
+    if (!height) return;
+    const formTop = form.getBoundingClientRect().top + window.scrollY;
+    const spaceAbove = Math.max(0, (window.innerHeight - height) / 2 - formTop);
+    form.style.setProperty("--prediction-center-offset", `${spaceAbove}px`);
+  };
+  new ResizeObserver(centerCard).observe(layout);
+  window.addEventListener("resize", centerCard);
+  const page = form.closest(".page");
+  page?.addEventListener("animationend", (event) => {
+    if (event.target === page) centerCard();
+  });
 }
 
 function isValidPneumoniaImage(file) {
@@ -1905,6 +1920,7 @@ function buildBarChart(container, disease, inputs = {}, normals = {}) {
       return difference > 0 ? `+${difference}` : String(difference);
     }),
     textposition: "outside",
+    hoverinfo: "skip",
     outsidetextfont: {
       color: differences.map((difference) => {
         if (difference < 0) return "#dc2626";
@@ -3498,7 +3514,6 @@ async function hydrateUserDashboard(overview = {}) {
   const statLabels = stats.map((item) => item.short);
   const statValues = stats.map((item) => item.value);
   const statTexts = stats.map((item) => item.text);
-  const statFullForms = stats.map((item) => item.full);
 
   const chartRenders = [];
   const statisticsChart = document.getElementById("user-progress-bar-chart");
@@ -3511,7 +3526,6 @@ async function hydrateUserDashboard(overview = {}) {
           x: statLabels,
           y: statValues,
           text: statTexts,
-          customdata: statFullForms,
           textposition: "outside",
           textfont: {
             color: "#1f2937",
@@ -3522,7 +3536,7 @@ async function hydrateUserDashboard(overview = {}) {
             color: "#1d4ed8",
           },
           width: 0.72,
-          hovertemplate: "<b>%{customdata}</b><br>%{text}<extra></extra>",
+          hoverinfo: "skip",
         },
       ],
       {
@@ -3551,15 +3565,13 @@ async function hydrateUserDashboard(overview = {}) {
           ticklen: 5,
           automargin: true,
         },
-        hoverlabel: {
-          font: {
-            size: 10,
-            family: "Inter, system-ui, sans-serif",
-          },
-        },
+        hovermode: false,
       },
       { displayModeBar: false, responsive: true, scrollZoom: false },
-    ).then(observeDashboardChart));
+    ).then((chart) => {
+      bindStatisticsHover(chart, stats);
+      observeDashboardChart(chart);
+    }));
   }
 
   const distributionChart = document.getElementById("user-prediction-donut-chart");
@@ -3580,10 +3592,6 @@ async function hydrateUserDashboard(overview = {}) {
           textinfo: "none",
           marker: {
             colors: ["#fdba74", "#2fa74e"],
-            line: {
-              color: "#f8fafc",
-              width: 6,
-            },
           },
           // Include trailing space in Plotly's text measurement for the popup.
           hovertemplate: `<b>%{label}</b>\u00a0\u00a0\u00a0\u00a0<br>%{customdata}${hasDistribution ? " (%{percent})" : ""}\u00a0\u00a0\u00a0\u00a0<extra></extra>`,
@@ -3602,8 +3610,6 @@ async function hydrateUserDashboard(overview = {}) {
           xanchor: "center",
           yanchor: "top",
           font: { size: 20, color: "#1f2937", family: "Inter, system-ui, sans-serif" },
-          entrywidthmode: "fraction",
-          entrywidth: 0.48,
           traceorder: "normal",
         },
         hoverlabel: {
@@ -3708,6 +3714,61 @@ const dashboardChartObserver = new ResizeObserver((entries) => {
 
 function observeDashboardChart(chart) {
   dashboardChartObserver.observe(chart);
+}
+
+const statisticsHoverHandlers = new WeakMap();
+
+function bindStatisticsHover(chart, stats) {
+  statisticsHoverHandlers.get(chart)?.abort();
+  chart.querySelector(".statistics-hover-label")?.remove();
+  const controller = new AbortController();
+  statisticsHoverHandlers.set(chart, controller);
+  const options = { signal: controller.signal };
+  const byLabel = new Map(stats.map((stat) => [stat.short, stat]));
+  const tooltip = document.createElement("div");
+  tooltip.className = "statistics-hover-label";
+  tooltip.hidden = true;
+  const title = document.createElement("strong");
+  tooltip.append(title);
+  chart.append(tooltip);
+
+  const hideTooltip = () => { tooltip.hidden = true; };
+  chart.addEventListener("pointerleave", hideTooltip, options);
+  chart.addEventListener("pointermove", (event) => {
+    const plot = chart.querySelector(".nsewdrag")?.getBoundingClientRect();
+    const { clientX, clientY } = event;
+    if (!plot || clientX < plot.left || clientX > plot.right || clientY < plot.top || clientY > plot.bottom) {
+      hideTooltip();
+      return;
+    }
+
+    let match;
+    let distance = Infinity;
+    for (const tick of chart.querySelectorAll(".xtick text")) {
+      const stat = byLabel.get(tick.textContent.trim());
+      if (!stat) continue;
+      const bounds = tick.getBoundingClientRect();
+      const offset = Math.abs(clientX - (bounds.left + bounds.right) / 2);
+      if (offset < distance) {
+        match = stat;
+        distance = offset;
+      }
+    }
+    if (!match) {
+      hideTooltip();
+      return;
+    }
+
+    title.textContent = match.full;
+    tooltip.hidden = false;
+    const bounds = chart.getBoundingClientRect();
+    const scale = bounds.width / chart.offsetWidth;
+    const x = (clientX - bounds.left) / scale;
+    const y = (clientY - bounds.top) / scale;
+    const left = Math.max(0, Math.min(chart.clientWidth - tooltip.offsetWidth, x - tooltip.offsetWidth / 2));
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${y < tooltip.offsetHeight + 8 ? y + 8 : y - tooltip.offsetHeight - 8}px`;
+  }, { ...options, capture: true });
 }
 
 const DASHBOARD_OVERVIEW_CACHE_TTL_MS = 12000;

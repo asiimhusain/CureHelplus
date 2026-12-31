@@ -248,6 +248,18 @@
                             <div class="user-dashboard-charts">
                                 <section class="chart-box user-visual-card user-performance-card">
                                     <h4 class="user-chart-title">Performance Distribution</h4>
+                                    <svg width="0" height="0" aria-hidden="true" class="donut-filter-defs">
+                                        <defs>
+                                            <filter id="round-donut-slice" color-interpolation-filters="sRGB">
+                                                <feMorphology in="SourceAlpha" operator="erode" radius="3" />
+                                                <feGaussianBlur stdDeviation="3" />
+                                                <feComponentTransfer result="rounded">
+                                                    <feFuncA type="linear" slope="14" intercept="-6" />
+                                                </feComponentTransfer>
+                                                <feComposite in="SourceGraphic" in2="rounded" operator="in" />
+                                            </filter>
+                                        </defs>
+                                    </svg>
                                     <div id="user-prediction-donut-chart" class="user-chart-canvas user-chart-canvas-donut"></div>
                                 </section>
                                 <section class="chart-box user-visual-card user-stats-card">

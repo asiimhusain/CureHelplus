@@ -1461,6 +1461,15 @@ form button[type="submit"].form-goo-button .goo-button-label {
   height: 390px;
 }
 
+.donut-filter-defs {
+  position: absolute;
+  pointer-events: none;
+}
+
+#user-prediction-donut-chart .pielayer .slice .surface {
+  filter: url("#round-donut-slice");
+}
+
 #user-prediction-donut-chart .hoverlayer .hovertext path {
   stroke-width: 8px !important;
   stroke-linejoin: round;
@@ -1478,6 +1487,21 @@ form button[type="submit"].form-goo-button .goo-button-label {
 #user-progress-bar-chart .barlayer .point path,
 .prediction-result-bar-chart .barlayer .point path {
   clip-path: inset(0 round 5px 5px 0 0) fill-box;
+}
+
+#user-progress-bar-chart {
+  position: relative;
+}
+
+.statistics-hover-label {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  color: var(--primary);
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  text-shadow: 0 0 3px var(--card-bg), 0 0 3px var(--card-bg);
 }
 
 .user-chart-canvas-timeline {
@@ -2245,12 +2269,16 @@ content: "";
   gap: 18px 22px;
 }
 
+.tab-panel form:has(> .prediction-steps) {
+  padding-block-start: calc(var(--prediction-center-offset, 0px) / var(--dashboard-zoom, 1));
+}
+
 .prediction-steps {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(170px, 23%) minmax(0, 1fr);
   border: 1px solid var(--border-color);
-  border-radius: 22px;
+  border-radius: 30px;
   background: var(--card-bg);
   overflow: hidden;
 }
@@ -2818,6 +2846,12 @@ textarea {
 
 #patient-form .address-upload-row > .report-upload-field {
   flex: 0 1 320px;
+}
+
+#pneumonia-form,
+#tuberculosis-form {
+  min-height: calc((100dvh - 160px) / var(--dashboard-zoom, 1));
+  align-content: center;
 }
 
 #pneumonia-form .report-upload-field,
@@ -4764,6 +4798,7 @@ body.modal-open {
   left: 50%;
   margin-top: -105px;
   margin-left: -130px;
+  transform: scale(0.8);
   background-color: transparent;
 }
 
@@ -5333,7 +5368,13 @@ body:has(#dashboard.active #anemia-panel.active) {
 
 .chatbot-modal-card {
   zoom: 0.75;
+  width: min(100%, 1248px);
+  padding-block: clamp(0px, (100dvh - 622px) / 2, 54.2px);
+}
+
+.chatbot-modal-card > :is(.chatbot-modal-header, .chatbot-modal-body) {
   width: min(100%, 1040px);
+  margin-inline: auto;
 }
 
 #chat-history .chat-message {
