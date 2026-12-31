@@ -456,7 +456,7 @@ body.login-popup-open #landing-page { filter: none; }
   --ch-action: #8bd9ce;
   --ch-button: #176957;
   overflow-y: auto;
-  border: 1px solid var(--ch-edge);
+  border: 0;
   border-radius: 10px;
   background: var(--ch-panel);
   box-shadow: 0 24px 70px rgb(0 0 0 / 28%);
@@ -552,7 +552,7 @@ body.ch-architecture-open { overflow: hidden; }
   overflow: hidden;
   border: 0;
   border-radius: 16px;
-  background: #171717;
+  background: #141820;
   color: #e5e5e5;
   box-shadow: none;
   font-family: Inter, system-ui, sans-serif;
@@ -575,6 +575,8 @@ body.ch-architecture-open { overflow: hidden; }
   letter-spacing: 0;
 }
 #ch-guide-title:focus { outline: none; }
+.ch-architecture-controls { display: flex; flex: none; align-items: center; }
+.ch-architecture-zoom,
 .ch-architecture-close {
   display: grid;
   flex: none;
@@ -589,25 +591,23 @@ body.ch-architecture-open { overflow: hidden; }
   transition: color .18s ease, transform .18s ease;
 }
 .ch-architecture-close svg { width: 15px; height: 15px; }
-.ch-architecture-close:hover { color: #e5e5e5; transform: scale(1.12); }
-.ch-architecture-close:focus-visible { outline: 2px solid #3498c5; outline-offset: 2px; border-radius: 4px; }
+.ch-architecture-zoom {
+  position: relative;
+  left: -75px;
+  font: 400 19px/1 Inter, system-ui, sans-serif;
+}
+.ch-architecture-zoom[aria-disabled="true"] { opacity: .45; cursor: default; }
+.ch-architecture-controls button:not([aria-disabled="true"]):hover { color: #e5e5e5; transform: scale(1.12); }
+.ch-architecture-controls button:focus-visible { outline: 2px solid #3498c5; outline-offset: 2px; border-radius: 4px; }
 .ch-architecture-scroll {
-  display: flex;
   flex: 1;
   min-height: 0;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  overflow: auto;
 }
 #ch-architecture-graph {
   display: block;
-  flex: 1 1 auto;
   width: 100%;
-  min-width: 0;
-  min-height: 0;
   height: 100%;
-  max-width: 100%;
-  max-height: 100%;
 }
 #ch-architecture-connections path { fill: none; stroke: #555; stroke-width: 1; stroke-opacity: .76; }
 #ch-architecture-pulses circle {
@@ -616,7 +616,7 @@ body.ch-architecture-open { overflow: hidden; }
   pointer-events: none;
 }
 #ch-architecture-nodes circle { fill: #171717; stroke-width: 1.5; }
-#ch-architecture-nodes text { fill: #e5e5e5; font: 600 9.5px Inter, system-ui, sans-serif; dominant-baseline: middle; }
+#ch-architecture-nodes text { fill: #e5e5e5; font: 400 9.5px Inter, system-ui, sans-serif; dominant-baseline: middle; }
 @media (max-width: 600px) {
   #ch-guide { width: calc(100vw - 36px); height: min(88dvh, calc(100dvh - 36px)); }
   .ch-architecture-header { min-height: 50px; padding: 0 14px; }

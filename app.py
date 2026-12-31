@@ -756,7 +756,22 @@ def _screening_normals():
 
 @app.route("/app-content")
 def app_content():
-    response = make_response(render_template("app-content.html", normals=_screening_normals()))
+    test_email = os.getenv("TEST_USER_EMAIL")
+    test_password = os.getenv("TEST_USER_PASSWORD")
+    prefill_login = (
+        request.remote_addr in {"127.0.0.1", "::1"}
+        and request.host.split(":")[0] in {"localhost", "127.0.0.1"}
+        and test_email
+        and test_password
+    )
+    response = make_response(render_template(
+        "app-content.html",
+        normals=_screening_normals(),
+        test_login=(test_email, test_password) if prefill_login else None,
+    ))
+    if prefill_login:
+        response.cache_control.no_store = True
+        return response
     response.add_etag()
     response.cache_control.public = True
     response.cache_control.no_cache = True
@@ -984,6 +999,11 @@ def get_auth_status():
         _clear_auth_session()
         return jsonify({"success": True, "authenticated": False, "user": None})
 
+    return jsonify({"success": True, "authenticated": True, "user": _auth_user_payload(user)})
+
+
+def _auth_user_payload(user: Dict[str, Any]) -> Dict[str, Any]:
+    user_id = str(user["id"])
     profile_payload = user_data_store.get_user_profile(user_id)
     if not isinstance(profile_payload, dict):
         profile_payload = {}
@@ -994,20 +1014,14 @@ def get_auth_status():
 
     _sync_auth_profile_to_patients(user_id, profile_payload)
 
-    return jsonify(
-        {
-            "success": True,
-            "authenticated": True,
-            "user": {
-                "id": user.get("id"),
-                "email": user.get("email"),
-                "full_name": db_full_name,
-                "is_verified": user.get("is_verified", False),
-                "is_active": user.get("is_active", False),
-                "profile": profile_payload,
-            },
-        }
-    )
+    return {
+        "id": user.get("id"),
+        "email": user.get("email"),
+        "full_name": db_full_name,
+        "is_verified": user.get("is_verified", False),
+        "is_active": user.get("is_active", False),
+        "profile": profile_payload,
+    }
 
 
 @app.route("/api/auth/signup", methods=["POST"])
@@ -1070,7 +1084,12 @@ def login_auth():
         return jsonify({"success": False, "error": "Authentication service is unavailable."}), 503
 
     try:
-        result = auth_manager.login(email=email, password=password)
+        result, session_row = auth_manager.login_with_session(
+            email=email,
+            password=password,
+            user_agent=request.headers.get("User-Agent", ""),
+            ip_address=request.headers.get("X-Forwarded-For", request.remote_addr or ""),
+        )
     except Exception as exc:
         logger.exception("Login failed")
         return jsonify({"success": False, "error": str(exc)}), 500
@@ -1079,22 +1098,14 @@ def login_auth():
         return jsonify({"success": False, "error": result.error}), 401
 
     user = result.user or {}
-    session_row = auth_manager.create_session(
-        user_id=str(user.get("id")),
-        user_agent=request.headers.get("User-Agent", ""),
-        ip_address=request.headers.get("X-Forwarded-For", request.remote_addr or ""),
-    )
     _set_auth_session(user, session_row)
 
     return jsonify(
         {
             "success": True,
+            "authenticated": True,
             "message": "Login successful.",
-            "user": {
-                "id": user.get("id"),
-                "email": user.get("email"),
-                "is_verified": user.get("is_verified", False),
-            },
+            "user": _auth_user_payload(user),
         }
     )
 

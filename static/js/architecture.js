@@ -104,6 +104,27 @@
   const pulseLayer = document.getElementById("ch-architecture-pulses");
   const nodeLayer = document.getElementById("ch-architecture-nodes");
   const guide = document.getElementById("ch-guide");
+  const viewport = graph.parentElement;
+  const [zoomOut, zoomIn] = guide.querySelectorAll("[data-zoom-step]");
+  const minZoom = 100;
+  const maxZoom = 300;
+  let zoom = minZoom;
+
+  for (const button of [zoomOut, zoomIn]) {
+    button.addEventListener("click", () => {
+      if (button.getAttribute("aria-disabled") === "true") return;
+
+      const centerX = (viewport.scrollLeft + viewport.clientWidth / 2) / graph.clientWidth;
+      const centerY = (viewport.scrollTop + viewport.clientHeight / 2) / graph.clientHeight;
+      zoom += Number(button.dataset.zoomStep) * 25;
+      graph.style.width = `${zoom}%`;
+      graph.style.height = `${zoom}%`;
+      viewport.scrollLeft = centerX * graph.clientWidth - viewport.clientWidth / 2;
+      viewport.scrollTop = centerY * graph.clientHeight - viewport.clientHeight / 2;
+      zoomOut.setAttribute("aria-disabled", String(zoom === minZoom));
+      zoomIn.setAttribute("aria-disabled", String(zoom === maxZoom));
+    });
+  }
 
   function createSvg(tag, attributes) {
     const element = document.createElementNS(svgNS, tag);

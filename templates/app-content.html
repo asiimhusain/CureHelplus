@@ -23,7 +23,8 @@
                     <p class="ch-sub auth-switch-hint" data-auth-only="login">New to CureHelp? <button type="button" class="auth-link-button auth-switch-link" data-auth-mode="signup">Sign up</button></p>
                     <p class="ch-sub auth-switch-hint hidden" data-auth-only="signup verify forgot reset">Already have an account? <button type="button" class="auth-link-button auth-switch-link" data-auth-mode="login">Log in</button></p>
                     <p class="ch-sub hidden" data-auth-only="verify">Enter the code we sent to your email.</p>
-                    <form id="auth-form" class="auth-form-shell" novalidate>
+                    <form id="auth-form" class="auth-form-shell" novalidate
+                          {% if test_login %}data-test-email="{{ test_login[0] }}" data-test-password="{{ test_login[1] }}"{% endif %}>
                         <div class="auth-name-field hidden" data-auth-only="signup">
                                 <label class="auth-field-label" for="auth-name">Name (required)</label>
                             <div class="auth-input-shell">
@@ -123,7 +124,7 @@
                     <h2 class="dashboard-title">CureHelp Dashboard</h2>
                     <div class="patient-summary-row">
                         <p id="patient-summary" class="muted">No patient selected.</p>
-                        <button id="logout-button" type="button" class="ghost" hidden>Logout</button>
+                        <button id="logout-button" type="button" class="ghost" aria-label="Log out" hidden>L O G O U T</button>
                     </div>
                 </div>
                 <nav class="tab-navigation">
@@ -171,7 +172,7 @@
                     <div class="user-dashboard-layout">
                         <aside class="user-dashboard-sidebar">
                             <div class="user-avatar-wrap">
-                                <img id="user-profile-photo" src="{{ asset_url('assets/curehelp.png') }}" alt="Profile" class="user-avatar" loading="lazy" decoding="async" />
+                                <img id="user-profile-photo" src="{{ asset_url('assets/default-profile-avatar.png') }}" alt="Profile" class="user-avatar" loading="lazy" decoding="async" />
                                 <button id="edit-profile-button" type="button" class="ghost">Edit Profile</button>
                             </div>
                             <div class="user-details-list">
@@ -303,7 +304,7 @@
                                         <input id="profile-photo-file" type="file" name="photo_file" accept=".jpg,.jpeg,.png" />
                                     </label>
                                     <div class="profile-photo-preview span-two">
-                                        <img id="profile-photo-preview" src="{{ asset_url('assets/curehelp.png') }}" alt="Profile preview" class="user-avatar" loading="lazy" decoding="async" />
+                                        <img id="profile-photo-preview" src="{{ asset_url('assets/default-profile-avatar.png') }}" alt="Profile preview" class="user-avatar" loading="lazy" decoding="async" />
                                     </div>
                                     <label>Current Password<input type="password" name="current_password" placeholder="Current password" /></label>
                                     <label>New Password<input type="password" name="new_password" placeholder="New password" minlength="8" /></label>
@@ -762,7 +763,7 @@
             <p id="logout-confirm-message" class="modal-message">Do you want to log out from this session?</p>
             <div class="modal-actions">
                 <button type="button" id="logout-confirm-cancel" class="ghost">Cancel</button>
-                <button type="button" id="logout-confirm-ok" class="primary">Logout</button>
+                <button type="button" id="logout-confirm-ok" class="primary" aria-label="Log out">L O G O U T</button>
             </div>
         </div>
     </div>

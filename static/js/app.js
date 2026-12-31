@@ -497,7 +497,7 @@ function openLogoutConfirmModal() {
   if (isLogoutConfirmModalOpen()) return;
   if (logoutConfirmOk) {
     logoutConfirmOk.disabled = false;
-    logoutConfirmOk.textContent = "Logout";
+    logoutConfirmOk.textContent = "L O G O U T";
   }
   if (logoutConfirmCancel) {
     logoutConfirmCancel.disabled = false;
@@ -1538,10 +1538,12 @@ function setPatientSummary(profile) {
   }
 }
 
-async function fetchCurrentProfile() {
+async function fetchCurrentProfile(payload = null) {
   try {
-    const response = await fetch("/api/auth/status");
-    const payload = await response.json();
+    if (payload === null) {
+      const response = await fetch("/api/auth/status");
+      payload = await response.json();
+    }
     if (!payload.success) throw new Error(payload.error || "Unable to fetch auth state");
     const authenticated = Boolean(payload.authenticated);
     state.auth.authenticated = authenticated;
@@ -2713,6 +2715,16 @@ async function runAuthSubmitProgress(loadingText, action) {
 function setAuthMode(mode, options = {}) {
   const { preserveStatus = false, startVerifyTimer = false } = options;
   const nextMode = ["login", "signup", "verify", "forgot", "reset"].includes(mode) ? mode : "login";
+  const { testEmail, testPassword } = authForm?.dataset ?? {};
+  if (testEmail && testPassword && authEmailInput && authPasswordInput) {
+    if (nextMode === "login" && !authEmailInput.value && !authPasswordInput.value) {
+      authEmailInput.value = testEmail;
+      authPasswordInput.value = testPassword;
+    } else if (nextMode !== "login" && activeAuthMode === "login") {
+      if (authEmailInput.value === testEmail) authEmailInput.value = "";
+      if (authPasswordInput.value === testPassword) authPasswordInput.value = "";
+    }
+  }
   activeAuthMode = nextMode;
 
   authModeButtons.forEach((button) => {
@@ -2800,7 +2812,7 @@ async function submitAuth(event) {
         const payload = await response.json();
         if (!response.ok || !payload.success) throw new Error(payload.error || "Login failed");
         setAuthInlineStatus("");
-        await fetchCurrentProfile();
+        await fetchCurrentProfile(payload.authenticated === true ? payload : null);
         closeLoginPopup();
         await enterDashboard("diabetes");
       });
@@ -3289,9 +3301,11 @@ async function hydrateUserDashboard(overview = {}) {
   const statTexts = stats.map((item) => item.text);
   const statFullForms = stats.map((item) => item.full);
 
-  if (document.getElementById("user-progress-bar-chart")) {
-    Plotly.react(
-      "user-progress-bar-chart",
+  const chartRenders = [];
+  const statisticsChart = document.getElementById("user-progress-bar-chart");
+  if (statisticsChart) {
+    chartRenders.push(Plotly.react(
+      statisticsChart,
       [
         {
           type: "bar",
@@ -3346,17 +3360,20 @@ async function hydrateUserDashboard(overview = {}) {
         },
       },
       { displayModeBar: false, responsive: true, scrollZoom: false },
-    );
+    ).then(observeDashboardChart));
   }
 
-  if (document.getElementById("user-prediction-donut-chart")) {
-    Plotly.react(
-      "user-prediction-donut-chart",
+  const distributionChart = document.getElementById("user-prediction-donut-chart");
+  if (distributionChart) {
+    const hasDistribution = improvementCount + deteriorationCount > 0;
+    chartRenders.push(Plotly.react(
+      distributionChart,
       [
         {
           type: "pie",
           labels: ["Improvement", "Deterioration"],
           values: [improvementCount > 0 ? improvementCount : 0.00001, deteriorationCount > 0 ? deteriorationCount : 0.00001],
+          customdata: [improvementCount, deteriorationCount],
           hole: 0.66,
           sort: false,
           direction: "clockwise",
@@ -3369,7 +3386,9 @@ async function hydrateUserDashboard(overview = {}) {
               width: 6,
             },
           },
-          hovertemplate: "%{label}<br>%{value} (%{percent})<extra></extra>",
+          hovertemplate: hasDistribution
+            ? "<b>%{label}</b><br>%{customdata} (%{percent})<extra></extra>"
+            : "<b>%{label}</b><br>%{customdata}<extra></extra>",
           showlegend: true,
         },
       ],
@@ -3390,17 +3409,22 @@ async function hydrateUserDashboard(overview = {}) {
           traceorder: "normal",
         },
         hoverlabel: {
+          bgcolor: "#17283d",
+          bordercolor: "#17283d",
+          align: "left",
           font: {
-            size: 10,
+            size: 15,
+            color: "#f8fafc",
             family: "Inter, system-ui, sans-serif",
           },
         },
       },
       { displayModeBar: false, responsive: true, scrollZoom: false },
-    );
+    ).then(observeDashboardChart));
   }
 
-  if (document.getElementById("user-prediction-timeline-chart")) {
+  const timelineChart = document.getElementById("user-prediction-timeline-chart");
+  if (timelineChart) {
     const traces = timelineSeries
       .filter((series) => Array.isArray(series?.points) && series.points.length > 0)
       .map((series) => ({
@@ -3426,8 +3450,12 @@ async function hydrateUserDashboard(overview = {}) {
           },
         ];
 
-    Plotly.react(
-      "user-prediction-timeline-chart",
+    const dates = new Set(traces.flatMap((trace) => trace.x).filter(Boolean));
+    const singleDate = dates.size === 1 ? dates.values().next().value : null;
+    const singleDateTime = singleDate ? Date.parse(singleDate) : NaN;
+
+    chartRenders.push(Plotly.react(
+      timelineChart,
       fallbackTrace,
       {
         margin: { t: 10, r: 12, b: 42, l: 48 },
@@ -3436,6 +3464,14 @@ async function hydrateUserDashboard(overview = {}) {
         paper_bgcolor: "rgba(0,0,0,0)",
         plot_bgcolor: "rgba(0,0,0,0)",
         xaxis: {
+          ...(traces.length
+            ? { type: "date", hoverformat: "%b %d, %Y" }
+            : { type: "linear", range: [-1, 6], dtick: 1 }),
+          ...(Number.isFinite(singleDateTime) && {
+            range: [singleDateTime - 86_400_000, singleDateTime + 86_400_000],
+            tickvals: [singleDate],
+            tickformat: "%b %d, %Y",
+          }),
           tickfont: { size: 11, color: "#475569" },
           automargin: true,
         },
@@ -3454,8 +3490,26 @@ async function hydrateUserDashboard(overview = {}) {
         },
       },
       { displayModeBar: false, responsive: true, scrollZoom: false },
-    );
+    ).then(observeDashboardChart));
   }
+  await Promise.all(chartRenders);
+}
+
+const dashboardChartWidths = new WeakMap();
+const dashboardChartObserver = new ResizeObserver((entries) => {
+  for (const { target, contentRect: { width } } of entries) {
+    if (width === dashboardChartWidths.get(target)) continue;
+    dashboardChartWidths.set(target, width);
+    if (width > 0) {
+      Plotly.Plots.resize(target).catch(() => {
+        // A tab switch may hide the chart before Plotly's resize runs.
+      });
+    }
+  }
+});
+
+function observeDashboardChart(chart) {
+  dashboardChartObserver.observe(chart);
 }
 
 const DASHBOARD_OVERVIEW_CACHE_TTL_MS = 12000;
@@ -3761,7 +3815,7 @@ function bindEvents() {
     } catch (_) {
       if (logoutConfirmOk) {
         logoutConfirmOk.disabled = false;
-        logoutConfirmOk.textContent = "Logout";
+        logoutConfirmOk.textContent = "L O G O U T";
       }
       if (logoutConfirmCancel) {
         logoutConfirmCancel.disabled = false;

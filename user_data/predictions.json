@@ -279,5 +279,107 @@
       },
       "at": "2026-12-19T16:33:41Z"
     }
+  ],
+  "5b44d011-10f8-47ec-b948-c10ef9d9f8f7": [
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 86.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "48",
+          "BMI": "34.2",
+          "Glucose": "185",
+          "Blood Pressure": "145",
+          "Pregnancies": 4.0,
+          "Skin Thickness": "35",
+          "Insulin": "210",
+          "Diabetes Pedigree Function": "0.92"
+        }
+      },
+      "at": "2026-12-30T15:10:51Z"
+    }
+  ],
+  "3ce27f1b-3e93-455d-a5d3-5b639e575292": [
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 20.25,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-31T08:18:21Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 20.25,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-31T08:57:23Z"
+    },
+    {
+      "disease": "Coronary Artery Disease",
+      "payload": {
+        "prob": 7.8,
+        "inputs": {
+          "Sex": 1,
+          "Age": "40",
+          "Resting BP": "130",
+          "Cholesterol": "220",
+          "Chest Pain Type": 1,
+          "Fasting BS > 120?": 0,
+          "Resting ECG": "0",
+          "Max Heart Rate": "150",
+          "Exercise Angina": 0,
+          "ST Depression": "1.0",
+          "Slope of ST": 1,
+          "Major Vessels (ca)": "0",
+          "Thal": 3
+        }
+      },
+      "at": "2026-12-31T08:57:31Z"
+    },
+    {
+      "disease": "Coronary Artery Disease",
+      "payload": {
+        "prob": 100.0,
+        "inputs": {
+          "Sex": 0,
+          "Age": "62",
+          "Resting BP": "165",
+          "Cholesterol": "280",
+          "Chest Pain Type": 4,
+          "Fasting BS > 120?": 1,
+          "Resting ECG": "2",
+          "Max Heart Rate": "120",
+          "Exercise Angina": 1,
+          "ST Depression": "2.6",
+          "Slope of ST": 3,
+          "Major Vessels (ca)": "2",
+          "Thal": 7
+        }
+      },
+      "at": "2026-12-31T08:57:39Z"
+    }
   ]
 }

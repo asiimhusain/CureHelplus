@@ -100,11 +100,15 @@
             <dialog id="ch-guide" aria-labelledby="ch-guide-title">
                 <div class="ch-architecture-header">
                     <h2 id="ch-guide-title" tabindex="-1">CureHelp System Architecture</h2>
-                    <button class="ch-architecture-close" type="button" aria-label="Close architecture">
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-                            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                        </svg>
-                    </button>
+                    <div class="ch-architecture-controls">
+                        <button class="ch-architecture-zoom" type="button" data-zoom-step="-1" aria-label="Zoom out" aria-disabled="true">−</button>
+                        <button class="ch-architecture-zoom" type="button" data-zoom-step="1" aria-label="Zoom in">+</button>
+                        <button class="ch-architecture-close" type="button" aria-label="Close architecture">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
                 <div class="ch-architecture-scroll" role="region" aria-label="CureHelp architecture diagram" tabindex="0">
                     <svg id="ch-architecture-graph" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="ch-architecture-title ch-architecture-description">

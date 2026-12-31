@@ -12,6 +12,7 @@ import smtplib
 import string
 import threading
 import uuid
+from contextlib import closing, nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -119,7 +120,13 @@ class AuthManager:
     def _connect(self):
         if not self.available:
             raise RuntimeError("Authentication database is not configured.")
-        return psycopg2.connect(self.database_url, connect_timeout=self._db_timeout_seconds)
+        try:
+            conn = psycopg2.connect(self.database_url, connect_timeout=self._db_timeout_seconds)
+        except psycopg2.OperationalError:
+            conn = psycopg2.connect(self.database_url, connect_timeout=self._db_timeout_seconds)
+        # Pooled PostgreSQL sessions can inherit a read-only default.
+        conn.set_session(readonly=False)
+        return conn
 
     def ensure_schema(self) -> None:
         if self._schema_ready:
@@ -178,11 +185,29 @@ class AuthManager:
                 CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
             """
 
-            with self._connect() as conn:
+            with closing(self._connect()) as conn, conn:
                 with conn.cursor() as cur:
-                    cur.execute(statement)
-                    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name TEXT;")
-                conn.commit()
+                    cur.execute(
+                        """
+                        SELECT
+                            (
+                                SELECT bool_and(to_regclass(relation_name) IS NOT NULL)
+                                FROM unnest(ARRAY[
+                                    'users', 'verification_tokens', 'reset_tokens', 'sessions',
+                                    'idx_users_email', 'idx_verification_user_id', 'idx_reset_user_id',
+                                    'idx_sessions_user_id', 'idx_sessions_expires_at'
+                                ]) AS relations(relation_name)
+                            )
+                            AND EXISTS (
+                                SELECT 1 FROM pg_attribute
+                                WHERE attrelid = to_regclass('users')
+                                  AND attname = 'full_name' AND NOT attisdropped
+                            )
+                        """
+                    )
+                    if not cur.fetchone()[0]:
+                        cur.execute(statement)
+                        cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name TEXT;")
             self._schema_ready = True
 
     @staticmethod
@@ -277,9 +302,9 @@ class AuthManager:
 
         return AuthResult(success=True, token=otp)
 
-    def _get_user_by_email(self, email: str) -> Optional[Dict[str, Any]]:
+    def _get_user_by_email(self, email: str, *, connection=None) -> Optional[Dict[str, Any]]:
         self.ensure_schema()
-        with self._connect() as conn:
+        with (nullcontext(connection) if connection is not None else self._connect()) as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     """
@@ -527,14 +552,14 @@ class AuthManager:
 
         return AuthResult(success=True)
 
-    def login(self, email: str, password: str) -> AuthResult:
+    def login(self, email: str, password: str, *, connection=None) -> AuthResult:
         normalized_email = (email or "").strip().lower()
         raw_password = password or ""
 
         if not self.validate_email(normalized_email):
             return AuthResult(success=False, error="Please provide a valid email address.")
 
-        user = self._get_user_by_email(normalized_email)
+        user = self._get_user_by_email(normalized_email, connection=connection)
         if user is None or not self._check_password(raw_password, user.get("password_hash", "")):
             return AuthResult(success=False, error="Invalid email or password.")
         if not user.get("is_active", False):
@@ -547,17 +572,42 @@ class AuthManager:
             user={
                 "id": user["id"],
                 "email": user["email"],
+                "full_name": user["full_name"],
                 "is_verified": user["is_verified"],
                 "is_active": user["is_active"],
             },
         )
 
-    def create_session(self, user_id: str, user_agent: str = "", ip_address: str = "", ttl_hours: int = 12) -> Dict[str, Any]:
+    def login_with_session(
+        self, email: str, password: str, *, user_agent: str, ip_address: str
+    ) -> tuple[AuthResult, Optional[Dict[str, Any]]]:
+        self.ensure_schema()
+        with closing(self._connect()) as conn, conn:
+            result = self.login(email, password, connection=conn)
+            if result.user is None:
+                return result, None
+            session_row = self.create_session(
+                user_id=str(result.user["id"]),
+                user_agent=user_agent,
+                ip_address=ip_address,
+                connection=conn,
+            )
+            return result, session_row
+
+    def create_session(
+        self,
+        user_id: str,
+        user_agent: str = "",
+        ip_address: str = "",
+        ttl_hours: int = 12,
+        *,
+        connection=None,
+    ) -> Dict[str, Any]:
         self.ensure_schema()
         session_id = secrets.token_urlsafe(48)
         expires_at = _utc_now() + timedelta(hours=max(1, ttl_hours))
 
-        with self._connect() as conn:
+        with (nullcontext(connection) if connection is not None else self._connect()) as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     """
@@ -566,8 +616,6 @@ class AuthManager:
                     """,
                     (session_id, user_id, expires_at, (user_agent or "")[:512], (ip_address or "")[:128]),
                 )
-            conn.commit()
-
         return {"id": session_id, "user_id": user_id, "expires_at": _to_iso(expires_at)}
 
     def validate_session(self, session_id: str, user_id: str) -> bool:

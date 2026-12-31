@@ -1458,20 +1458,32 @@ form button[type="submit"].form-goo-button .goo-button-label {
   height: 390px;
 }
 
+#user-prediction-donut-chart .hoverlayer .hovertext path {
+  stroke-width: 8px !important;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.28));
+}
+
+#dashboard.active #user-prediction-donut-chart .hoverlayer .hovertext text {
+  fill: #f8fafc !important;
+}
+
 .user-chart-canvas-stats {
   height: 390px;
+}
+
+#user-progress-bar-chart .barlayer .point path {
+  clip-path: inset(0 round 5px) fill-box;
 }
 
 .user-chart-canvas-timeline {
   height: 280px;
 }
 
-.user-performance-card {
-  min-height: 520px;
-}
-
-.user-stats-card {
-  min-height: 520px;
+.chart-box.user-performance-card,
+.chart-box.user-stats-card {
+  min-height: 0;
+  padding-bottom: 14px;
 }
 
 .user-timeline-card {
@@ -1482,9 +1494,8 @@ form button[type="submit"].form-goo-button .goo-button-label {
 }
 
 .user-timeline-card .user-chart-canvas-timeline {
-  flex: 1;
-  height: auto;
-  min-height: 280px;
+  flex: none;
+  height: 350px;
 }
 
 .user-risk-alert-panel {
@@ -2904,11 +2915,10 @@ textarea {
 
 #patient-summary {
   margin: 0;
-  color: var(--muted);
-  background: var(--chip-bg);
+  color: var(--primary);
   padding: 10px 16px;
-  border-radius: 16px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.24em;
 }
 
 .hidden {
