@@ -120,13 +120,12 @@
 
         <section id="dashboard" class="page hidden">
             <header class="dashboard-header">
-                <div class="dashboard-title-group">
-                    <h2 class="dashboard-title">CureHelp Dashboard</h2>
-                    <div class="patient-summary-row">
-                        <p id="patient-summary" class="muted">No patient selected.</p>
-                        <button id="logout-button" type="button" class="ghost" aria-label="Log out" hidden>L O G O U T</button>
-                    </div>
-                </div>
+                <button id="logout-button" type="button" aria-label="Log out" hidden>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m6-12 4 4-4 4m4-4H9" />
+                    </svg>
+                    <span aria-hidden="true">Logout</span>
+                </button>
                 <nav class="tab-navigation">
                     <div class="relative">
                         <button id="dropdownDefaultButton" data-dropdown-toggle="dropdown" class="goo-button inline-flex items-center justify-center text-white bg-brand box-border border border-transparent hover:bg-brand-strong focus:ring-4 focus:ring-brand-medium shadow-xs font-medium leading-5 rounded-base text-sm px-4 py-2.5 focus:outline-none" type="button">
@@ -342,13 +341,13 @@
                                 <option value="Male">Male</option>
                             </select>
                         </label>
-                        <label data-help="Age: Chronological measurement of time lived, expressed in years, strongly associated with physiological decline, metabolic changes, immune function variation, and increased risk of chronic diseases including cardiovascular disorders and diabetes.">
-                            Age
-                            <input type="number" name="age" value="40" min="1" max="120" />
-                        </label>
                         <label data-help="BMI (Body Mass Index): Numerical value calculated from weight and height, used to classify underweight, normal weight, overweight, and obesity categories, associated with metabolic risk, cardiovascular disease probability, and insulin resistance.">
                             BMI
                             <input type="number" step="0.1" name="bmi" value="25" />
+                        </label>
+                        <label data-help="Age: Chronological measurement of time lived, expressed in years, strongly associated with physiological decline, metabolic changes, immune function variation, and increased risk of chronic diseases including cardiovascular disorders and diabetes.">
+                            Age
+                            <input type="number" name="age" value="40" min="1" max="120" />
                         </label>
                         <label data-help="Glucose: Concentration of sugar in the bloodstream, representing primary energy source for cells, used clinically to diagnose diabetes, assess metabolic function, and monitor glycemic control and insulin response efficiency.">
                             Glucose
@@ -375,7 +374,7 @@
                             <input type="number" step="0.01" name="diabetes_pedigree_function" value="0.5" />
                         </label>
                         <div class="prediction-actions">
-                            <button type="submit" class="primary prediction-button">PREDICTION</button>
+                            <button type="submit" class="primary prediction-button">S U B M I T</button>
                         </div>
                     </form>
                     <div id="diabetes-result" class="result-container"></div>
@@ -466,7 +465,7 @@
                             </select>
                         </label>
                         <div class="prediction-actions">
-                            <button type="submit" class="primary prediction-button">PREDICTION</button>
+                            <button type="submit" class="primary prediction-button">S U B M I T</button>
                         </div>
                     </form>
                     <div id="heart-result" class="result-container"></div>
@@ -542,7 +541,7 @@
                             <input type="number" step="0.1" name="neutrophils_num" value="4.2" />
                         </label>
                         <div class="prediction-actions">
-                            <button type="submit" class="primary prediction-button">PREDICTION</button>
+                            <button type="submit" class="primary prediction-button">S U B M I T</button>
                         </div>
                     </form>
                     <div id="anemia-result" class="result-container"></div>
@@ -611,7 +610,7 @@
                             <div class="mt-4 space-y-2 empty:mt-0" data-hs-file-upload-previews></div>
                         </div>
                         <div class="prediction-actions">
-                            <button type="submit" class="primary prediction-button">PREDICTION</button>
+                            <button type="submit" class="primary prediction-button">S U B M I T</button>
                         </div>
                     </form>
                     <div id="pneumonia-result" class="result-container"></div>
@@ -680,7 +679,7 @@
                             <div class="mt-4 space-y-2 empty:mt-0" data-hs-file-upload-previews></div>
                         </div>
                         <div class="prediction-actions">
-                            <button type="submit" class="primary prediction-button">PREDICTION</button>
+                            <button type="submit" class="primary prediction-button">S U B M I T</button>
                         </div>
                     </form>
                     <div id="tuberculosis-result" class="result-container"></div>
@@ -753,17 +752,6 @@
             <div class="test-inputs-actions">
                 <button type="button" id="test-inputs-normal" class="test-inputs-action">Normal</button>
                 <button type="button" id="test-inputs-abnormal" class="test-inputs-action">Abnormal</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="logout-confirm-modal" class="modal-overlay" hidden>
-        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="logout-confirm-title">
-            <h3 id="logout-confirm-title">Confirm Logout</h3>
-            <p id="logout-confirm-message" class="modal-message">Do you want to log out from this session?</p>
-            <div class="modal-actions">
-                <button type="button" id="logout-confirm-cancel" class="ghost">Cancel</button>
-                <button type="button" id="logout-confirm-ok" class="primary" aria-label="Log out">L O G O U T</button>
             </div>
         </div>
     </div>

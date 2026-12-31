@@ -39,7 +39,6 @@ const resendVerificationButton = document.getElementById("resend-verification-bu
 
 const patientForm = null;
 const patientDobInput = null;
-const patientSummary = document.getElementById("patient-summary");
 const logoutButton = document.getElementById("logout-button");
 const startButton = document.getElementById("start-onboarding");
 const backButton = document.getElementById("back-to-landing");
@@ -74,9 +73,6 @@ const testInputsTitle = document.getElementById("test-inputs-title");
 const testInputsMessage = document.getElementById("test-inputs-message");
 const testInputsNormal = document.getElementById("test-inputs-normal");
 const testInputsAbnormal = document.getElementById("test-inputs-abnormal");
-const logoutConfirmModal = document.getElementById("logout-confirm-modal");
-const logoutConfirmOk = document.getElementById("logout-confirm-ok");
-const logoutConfirmCancel = document.getElementById("logout-confirm-cancel");
 const editProfileButton = document.getElementById("edit-profile-button");
 const profileEditPanel = document.getElementById("profile-edit-panel");
 const profileEditForm = document.getElementById("profile-edit-form");
@@ -477,37 +473,6 @@ function mapAuthErrorMessage(rawMessage = "", mode = "") {
   return normalized || "Authentication failed";
 }
 
-function isLogoutConfirmModalOpen() {
-  return Boolean(logoutConfirmModal?.classList.contains("open"));
-}
-
-function closeLogoutConfirmModal() {
-  if (!logoutConfirmModal) return;
-  if (!logoutConfirmModal.classList.contains("open")) {
-    logoutConfirmModal.hidden = true;
-    return;
-  }
-  logoutConfirmModal.classList.remove("open");
-  logoutConfirmModal.hidden = true;
-  unlockBodyScroll();
-}
-
-function openLogoutConfirmModal() {
-  if (!logoutConfirmModal) return;
-  if (isLogoutConfirmModalOpen()) return;
-  if (logoutConfirmOk) {
-    logoutConfirmOk.disabled = false;
-    logoutConfirmOk.textContent = "L O G O U T";
-  }
-  if (logoutConfirmCancel) {
-    logoutConfirmCancel.disabled = false;
-  }
-  lockBodyScroll();
-  logoutConfirmModal.hidden = false;
-  logoutConfirmModal.classList.add("open");
-  logoutConfirmOk?.focus?.({ preventScroll: true });
-}
-
 async function logoutUser() {
   try {
     await fetch("/api/auth/logout-all", { method: "POST" });
@@ -515,7 +480,6 @@ async function logoutUser() {
     /* noop fallback */
   }
   await resetSession({ redirect: true, recordHistory: false });
-  closeLogoutConfirmModal();
   updateHistoryState({ page: "landing", tab: "diabetes" }, { replace: true });
 }
 
@@ -869,9 +833,248 @@ function enforceFormConstraints(form, constraints) {
 
 function initializeFormConstraints() {
   registerInputConstraints(patientForm, FORM_CONSTRAINTS["patient-form"]);
-  registerInputConstraints(diabetesForm, FORM_CONSTRAINTS["diabetes-form"]);
-  registerInputConstraints(heartForm, FORM_CONSTRAINTS["heart-form"]);
-  registerInputConstraints(anemiaForm, FORM_CONSTRAINTS["anemia-form"]);
+}
+
+function buildPredictionSlider(input, name, host) {
+  applyConstraintAttributes(input, FORM_CONSTRAINTS[input.form.id][input.name]);
+  input.type = "range";
+  input.classList.add("prediction-slider");
+  input.setAttribute("aria-label", name);
+
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const step = Number(input.step || "1");
+  const intervals = Math.round((max - min) / step);
+  const tickCount = Math.min(4, intervals);
+  const control = document.createElement("div");
+  control.className = "prediction-slider-control";
+  const decrease = document.createElement("button");
+  const increase = document.createElement("button");
+  for (const [button, symbol, action, adjust] of [
+    [decrease, "−", "Decrease", () => input.stepDown()],
+    [increase, "+", "Increase", () => input.stepUp()],
+  ]) {
+    button.type = "button";
+    button.className = "prediction-slider-adjust";
+    button.textContent = symbol;
+    button.setAttribute("aria-label", `${action} ${name}`);
+    const changeValue = () => {
+      const previousValue = input.value;
+      adjust();
+      if (input.value === previousValue) return false;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    };
+    let repeatTimer;
+    let didRepeat = false;
+    const stopRepeat = () => clearTimeout(repeatTimer);
+    const repeat = () => {
+      didRepeat = true;
+      if (changeValue()) repeatTimer = setTimeout(repeat, 75);
+    };
+
+    button.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      stopRepeat();
+      didRepeat = false;
+      button.setPointerCapture(event.pointerId);
+      repeatTimer = setTimeout(repeat, 300);
+    });
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) {
+      button.addEventListener(event, stopRepeat);
+    }
+    button.addEventListener("click", (event) => {
+      if (event.detail === 0 || !didRepeat) changeValue();
+    });
+  }
+  const valueTrack = document.createElement("div");
+  valueTrack.className = "prediction-slider-value-track";
+  const output = document.createElement("output");
+  output.className = "prediction-slider-value";
+  output.setAttribute("aria-hidden", "true");
+  valueTrack.append(output);
+
+  const ticks = document.createElement("div");
+  ticks.className = "prediction-slider-ticks";
+  ticks.setAttribute("aria-hidden", "true");
+  for (let index = 0; index <= tickCount; index += 1) {
+    const tick = document.createElement("span");
+    const value = min + Math.round(index * intervals / tickCount) * step;
+    tick.textContent = Number(value.toFixed(6));
+    tick.style.left = `${(value - min) / (max - min) * 100}%`;
+    ticks.append(tick);
+  }
+
+  const unit = name.endsWith("(%)") ? "%" : "";
+  const sync = () => {
+    output.value = `${input.value}${unit}`;
+    control.style.setProperty("--slider-progress", `${(Number(input.value) - min) / (max - min) * 100}%`);
+  };
+  input.addEventListener("input", sync);
+  input.addEventListener("change", sync);
+  control.append(valueTrack, decrease, input, increase, ticks);
+  host.append(control);
+  sync();
+  return sync;
+}
+
+function buildPredictionChoices(select, name, host) {
+  const choices = document.createElement("div");
+  choices.className = "prediction-step-choices";
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", name);
+  const options = Array.from(select.options, (option) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = option.textContent;
+    button.addEventListener("click", () => {
+      select.value = option.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    choices.append(button);
+    return { button, value: option.value };
+  });
+  const sync = () => {
+    options.forEach(({ button, value }) => {
+      button.setAttribute("aria-pressed", String(value === select.value));
+    });
+  };
+  select.addEventListener("input", sync);
+  select.addEventListener("change", sync);
+  host.append(choices);
+  sync();
+  return sync;
+}
+
+function initializePredictionSteps(form) {
+  if (!form) return;
+  const labels = [...form.querySelectorAll(":scope > label[data-help]")];
+  const actions = form.querySelector(".prediction-actions");
+  if (!labels.length || !actions) return;
+
+  const layout = document.createElement("div");
+  layout.className = "prediction-steps";
+  layout.innerHTML = `
+    <nav class="prediction-step-nav" aria-label="Prediction fields">
+      <ol class="prediction-step-list"></ol>
+    </nav>
+    <div class="prediction-step-content">
+      <div class="prediction-step-arrows">
+        <button type="button" class="prediction-step-back" aria-label="Previous step" title="Previous step">
+          <svg width="16.66" height="16.66" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 4-8 8 8 8" />
+          </svg>
+        </button>
+        <button type="button" class="prediction-step-next" aria-label="Next step" title="Next step">
+          <svg width="16.66" height="16.66" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 4 8 8-8 8" />
+          </svg>
+        </button>
+      </div>
+      <div class="prediction-step-panels"></div>
+    </div>
+  `;
+  const list = layout.querySelector(".prediction-step-list");
+  const panels = layout.querySelector(".prediction-step-panels");
+  const back = layout.querySelector(".prediction-step-back");
+  const next = layout.querySelector(".prediction-step-next");
+  const steps = labels.map((label, index) => {
+    const input = label.querySelector("input, select");
+    const name = label.firstChild.textContent.trim();
+    const panelId = `${form.id}-step-${index + 1}`;
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "prediction-step-link";
+    button.setAttribute("aria-controls", panelId);
+    const title = document.createElement("strong");
+    title.textContent = name;
+    button.append(title);
+    item.append(button);
+    list.append(item);
+
+    const panel = document.createElement("section");
+    panel.id = panelId;
+    panel.className = "prediction-step-panel";
+    panel.setAttribute("aria-labelledby", `${panelId}-title`);
+    const heading = document.createElement("h4");
+    heading.id = `${panelId}-title`;
+    heading.tabIndex = -1;
+    heading.textContent = name;
+    panel.append(heading);
+
+    const description = document.createElement("p");
+    description.className = "prediction-step-help";
+    const helpText = label.dataset.help;
+    const labelEnd = helpText.indexOf(":") + 1;
+    if (labelEnd > 0) {
+      const helpLabel = document.createElement("strong");
+      helpLabel.textContent = helpText.slice(0, labelEnd);
+      description.append(helpLabel);
+    }
+    description.append(helpText.slice(labelEnd));
+    delete label.dataset.help;
+
+    let sync;
+    if (input.type === "number") {
+      sync = buildPredictionSlider(input, name, panel);
+      label.remove();
+    } else {
+      sync = buildPredictionChoices(input, name, panel);
+      label.hidden = true;
+      panel.append(label);
+    }
+    panel.append(description);
+    panels.append(panel);
+    button.addEventListener("click", () => showStep(index, window.matchMedia("(max-width: 700px)").matches));
+    return { panel, button, heading, input, sync };
+  });
+
+  let activeIndex = 0;
+  function showStep(index, focus = false) {
+    activeIndex = index;
+    steps.forEach(({ panel, button }, stepIndex) => {
+      panel.hidden = stepIndex !== index;
+      button.classList.toggle("is-complete", stepIndex < index);
+      if (stepIndex === index) {
+        button.setAttribute("aria-current", "step");
+      } else {
+        button.removeAttribute("aria-current");
+      }
+    });
+    const step = steps[index];
+    step.sync();
+    back.hidden = index === 0;
+    next.hidden = index === steps.length - 1;
+    actions.hidden = !next.hidden;
+    if (focus) {
+      step.heading.focus({ preventScroll: true });
+      step.heading.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  back.addEventListener("click", () => showStep(activeIndex - 1, true));
+  next.addEventListener("click", () => {
+    if (steps[activeIndex].input.reportValidity()) showStep(activeIndex + 1, true);
+  });
+  form.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && event.target === steps[activeIndex].input && !next.hidden) {
+      event.preventDefault();
+      next.click();
+    }
+  });
+  form.addEventListener("invalid", (event) => {
+    const index = steps.findIndex(({ input }) => input === event.target);
+    if (index >= 0 && index !== activeIndex) showStep(index);
+  }, true);
+  form.addEventListener("reset", () => queueMicrotask(() => {
+    steps.forEach(({ sync }) => sync());
+    showStep(0);
+  }));
+  panels.after(actions);
+  form.append(layout);
+  showStep(0);
 }
 
 function isValidPneumoniaImage(file) {
@@ -1523,18 +1726,9 @@ function updateAuthUi(isAuthenticated) {
   }
 }
 
-function setPatientSummary(profile) {
-  if (!profile) {
-    patientSummary.textContent = "No active user.";
-    if (logoutButton) {
-      logoutButton.hidden = true;
-    }
-    return;
-  }
-  const patientName = (profile?.name || "").trim() || "Patient";
-  patientSummary.textContent = `Patient: ${patientName}`;
+function updateLogoutVisibility(profile) {
   if (logoutButton) {
-    logoutButton.hidden = false;
+    logoutButton.hidden = !profile;
   }
 }
 
@@ -1561,7 +1755,7 @@ async function fetchCurrentProfile(payload = null) {
       : null;
 
     state.profile = profilePayload;
-    setPatientSummary(state.profile);
+    updateLogoutVisibility(state.profile);
     applyProfileDemographics(state.profile);
     setDashboardProfilePhoto(profilePayload || {});
     updateAuthUi(authenticated);
@@ -1572,7 +1766,7 @@ async function fetchCurrentProfile(payload = null) {
     state.auth.user = null;
     state.profile = null;
     updateAuthUi(false);
-    setPatientSummary(null);
+    updateLogoutVisibility(null);
     return null;
   }
 }
@@ -1692,26 +1886,36 @@ function buildBarChart(container, disease, inputs = {}, normals = {}) {
   }
 
   const userValues = keys.map((key) => Number(inputs[key]));
-  const normalValues = keys.map((key) => (key in normals ? Number(normals[key]) : 0));
+  const differences = keys.map((key, index) => {
+    const normal = normals[key];
+    if (normal == null || normal === "" || !Number.isFinite(Number(normal))) return null;
+    const difference = userValues[index] - Number(normal);
+    return Number.isFinite(difference) ? Number(difference.toFixed(4)) : null;
+  });
 
   const traceUser = {
     type: "bar",
     name: "Your Value",
     x: keys,
     y: userValues,
+    width: 0.85,
     marker: { color: "#2e70ffff" },
-  };
-
-  const traceNormal = {
-    type: "bar",
-    name: "Normal",
-    x: keys,
-    y: normalValues,
-    marker: { color: "#9e9e9eff" },
+    text: differences.map((difference) => {
+      if (difference === null) return "";
+      return difference > 0 ? `+${difference}` : String(difference);
+    }),
+    textposition: "outside",
+    outsidetextfont: {
+      color: differences.map((difference) => {
+        if (difference < 0) return "#dc2626";
+        return difference > 0 ? "#2563eb" : "#64748b";
+      }),
+    },
+    cliponaxis: false,
+    showlegend: true,
   };
 
   const layout = {
-    barmode: "group",
     height: 400,
     margin: { t: 60, r: 10, l: 40, b: 80 },
     legend: {
@@ -1725,36 +1929,30 @@ function buildBarChart(container, disease, inputs = {}, normals = {}) {
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: "rgba(0,0,0,0)",
     title: undefined,
-    bargap: 0.15,
-    bargroupgap: 0,
   };
 
-  Plotly.newPlot(container, [traceUser, traceNormal], layout, { displayModeBar: false, responsive: true });
+  Plotly.newPlot(container, [traceUser], layout, { displayModeBar: false, responsive: true });
 }
 
-function buildGauge(container, value) {
-  const gauge = {
-    type: "indicator",
-    mode: "gauge+number",
-    value,
-    gauge: {
-      axis: { range: [0, 100] },
-      bar: { color: "#f97316", thickness: 0.25 },
-      steps: [
-        { range: [0, 40], color: "#16a34a" },
-        { range: [40, 60], color: "#22c55e" },
-        { range: [60, 80], color: "#f59e0b" },
-        { range: [80, 100], color: "#ef4444" },
-      ],
-    },
-  };
-
-  Plotly.newPlot(container, [gauge], {
-    height: 380,
-    margin: { t: 40, r: 10, l: 10, b: 10 },
-    paper_bgcolor: "rgba(0,0,0,0)",
-    plot_bgcolor: "rgba(0,0,0,0)",
-  }, { displayModeBar: false, responsive: true });
+function renderRiskMeter(id, value, label) {
+  const percentage = Number(value.toFixed(1));
+  return `
+    <div class="risk-meter" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage}" aria-valuetext="${percentage}%">
+      <svg viewBox="0 0 240 240" aria-hidden="true">
+        <defs>
+          <linearGradient id="${id}-blue" x1="1" y1="0" x2="0" y2="0">
+            <stop stop-color="#278ff0" />
+            <stop offset="1" stop-color="#3535ed" />
+          </linearGradient>
+        </defs>
+        <circle class="risk-meter-center" cx="120" cy="120" r="60" />
+        <g fill="none" stroke-width="9" stroke-linecap="round" transform="rotate(-90 120 120)">
+          ${percentage > 0 ? `<circle cx="120" cy="120" r="106" pathLength="100" stroke="url(#${id}-blue)" stroke-dasharray="${percentage} 100" />` : ""}
+        </g>
+      </svg>
+      <span class="risk-meter-value" aria-hidden="true">${percentage}%</span>
+    </div>
+  `;
 }
 
 function riskBadge(probability) {
@@ -1839,7 +2037,7 @@ async function renderRiskView(targetId, payload) {
     : `${badge.text} Risk \u2022 ${probabilityValue.toFixed(1)}%`;
   const leftColumnMarkup = isLungsImagePrediction
     ? `<div class="chart-box">${lungsMarkup}</div>`
-    : `<div class="chart-box"><div id="${barId}"></div></div>`;
+    : `<div class="chart-box"><div id="${barId}" class="prediction-result-bar-chart"></div></div>`;
 
   container.innerHTML = `
     <div class="result-card">
@@ -1863,7 +2061,7 @@ async function renderRiskView(targetId, payload) {
       ${severity ? `<p class="muted">Predicted Severity: <strong>${severity}</strong></p>` : ""}
       <div class="charts-row">
         ${leftColumnMarkup}
-        <div class="gauge-box"><div id="${gaugeId}"></div></div>
+        <div class="gauge-box">${renderRiskMeter(gaugeId, probabilityValue, isLungsImagePrediction ? "Confidence" : "Risk")}</div>
       </div>
       <div class="recommendations">
         ${renderRecommendations(recommendations.prevention_measures, "Risk Reduction Protocols")}
@@ -1872,20 +2070,19 @@ async function renderRiskView(targetId, payload) {
     </div>
   `;
 
+  if (isLungsImagePrediction) return;
+
   try {
     await ensurePlotlyLoaded();
   } catch (error) {
     console.warn("Unable to render prediction charts", error);
-    const gaugeContainer = document.getElementById(gaugeId);
-    if (gaugeContainer) gaugeContainer.textContent = "Chart unavailable.";
+    const barContainer = document.getElementById(barId);
+    if (barContainer) barContainer.textContent = "Chart unavailable.";
     return;
   }
 
-  if (!container.isConnected || !document.getElementById(gaugeId)) return;
-  if (!isLungsImagePrediction) {
-    buildBarChart(barId, disease, inputs || {}, normal_values || state.normals[disease?.toLowerCase()] || {});
-  }
-  buildGauge(gaugeId, probabilityValue);
+  if (!container.isConnected || !document.getElementById(barId)) return;
+  buildBarChart(barId, disease, inputs || {}, normal_values || state.normals[disease?.toLowerCase()] || {});
 }
 
 function hidePanelInputs(resultId) {
@@ -2437,6 +2634,7 @@ function applyAutofillValues(values = {}) {
         } else if (element instanceof HTMLTextAreaElement) {
           element.value = stringValue;
         }
+        element.dispatchEvent(new Event("input", { bubbles: true }));
       });
     });
   });
@@ -2921,6 +3119,7 @@ function applyDiseaseInputs(formId, inputData = {}) {
     const field = form.querySelector(`[name="${name}"]`);
     if (!field) return;
     field.value = value == null ? "" : String(value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
 
@@ -3386,9 +3585,8 @@ async function hydrateUserDashboard(overview = {}) {
               width: 6,
             },
           },
-          hovertemplate: hasDistribution
-            ? "<b>%{label}</b><br>%{customdata} (%{percent})<extra></extra>"
-            : "<b>%{label}</b><br>%{customdata}<extra></extra>",
+          // Include trailing space in Plotly's text measurement for the popup.
+          hovertemplate: `<b>%{label}</b>\u00a0\u00a0\u00a0\u00a0<br>%{customdata}${hasDistribution ? " (%{percent})" : ""}\u00a0\u00a0\u00a0\u00a0<extra></extra>`,
           showlegend: true,
         },
       ],
@@ -3586,7 +3784,7 @@ async function resetSession(options = {}) {
   tuberculosisForm?.reset();
   chatHistory.innerHTML = "";
   profilesGrid.innerHTML = "";
-  setPatientSummary(null);
+  updateLogoutVisibility(null);
   updateAuthUi(false);
   setSessionValue("currentPage", "landing");
   setSessionValue("currentTab", "diabetes");
@@ -3801,28 +3999,16 @@ function bindEvents() {
     await enterDashboard("user-dashboard");
   });
 
-  logoutButton?.addEventListener("click", () => openLogoutConfirmModal());
-  logoutConfirmOk?.addEventListener("click", async () => {
-    if (logoutConfirmOk) {
-      logoutConfirmOk.disabled = true;
-      logoutConfirmOk.textContent = "Logging out...";
-    }
-    if (logoutConfirmCancel) {
-      logoutConfirmCancel.disabled = true;
-    }
+  logoutButton?.addEventListener("click", async () => {
+    logoutButton.disabled = true;
     try {
       await logoutUser();
-    } catch (_) {
-      if (logoutConfirmOk) {
-        logoutConfirmOk.disabled = false;
-        logoutConfirmOk.textContent = "L O G O U T";
-      }
-      if (logoutConfirmCancel) {
-        logoutConfirmCancel.disabled = false;
-      }
+    } catch (error) {
+      console.error("Unable to complete logout", error);
+    } finally {
+      logoutButton.disabled = false;
     }
   });
-  logoutConfirmCancel?.addEventListener("click", () => closeLogoutConfirmModal());
 
   authModeButtons.forEach((button) => {
     button.addEventListener("click", () => {
@@ -4083,11 +4269,6 @@ function bindEvents() {
 
     if (isTestInputsModalOpen()) {
       closeTestInputsModal();
-      handled = true;
-    }
-
-    if (isLogoutConfirmModalOpen()) {
-      closeLogoutConfirmModal();
       handled = true;
     }
 
@@ -4596,6 +4777,7 @@ window.cureHelpReady = (async function init() {
     state.normals = JSON.parse(document.getElementById("app-config").textContent);
     bindEvents();
     initializeFormConstraints();
+    [diabetesForm, heartForm, anemiaForm].forEach(initializePredictionSteps);
     setAuthMode(resetToken ? "reset" : "login");
     if (authResetTokenInput) {
       authResetTokenInput.value = resetToken;

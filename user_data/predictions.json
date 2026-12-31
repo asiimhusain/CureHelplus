@@ -380,6 +380,279 @@
         }
       },
       "at": "2026-12-31T08:57:39Z"
+    },
+    {
+      "disease": "Coronary Artery Disease",
+      "payload": {
+        "prob": 28.799999999999997,
+        "inputs": {
+          "Sex": 1,
+          "Age": "40",
+          "Resting BP": "130",
+          "Cholesterol": "220",
+          "Chest Pain Type": 1,
+          "Fasting BS > 120?": 0,
+          "Resting ECG": "0",
+          "Max Heart Rate": "150",
+          "Exercise Angina": 0,
+          "ST Depression": "1",
+          "Slope of ST": 1,
+          "Major Vessels (ca)": "0",
+          "Thal": 7
+        }
+      },
+      "at": "2026-12-31T12:03:26Z"
+    },
+    {
+      "disease": "Anemia",
+      "payload": {
+        "prob": 100.0,
+        "inputs": {
+          "Gender": "Female",
+          "RBC": "3.1",
+          "Hemoglobin (Hb)": "8.6",
+          "Hematocrit (HCT)": "28",
+          "MCV": "74",
+          "MCH": "24",
+          "MCHC": "30",
+          "WBC": "10.8",
+          "Platelets": "420",
+          "RDW": "17.5",
+          "PDW": "16.2",
+          "PCT": "0.12",
+          "Lymphocytes": "20",
+          "Neutrophils %": "72",
+          "Neutrophils #": "6.5"
+        },
+        "severity": "nan"
+      },
+      "at": "2026-12-31T12:42:43Z"
+    },
+    {
+      "disease": "Anemia",
+      "payload": {
+        "prob": 18.4,
+        "inputs": {
+          "Gender": "Female",
+          "RBC": "5",
+          "Hemoglobin (Hb)": "14",
+          "Hematocrit (HCT)": "42",
+          "MCV": "90",
+          "MCH": "30",
+          "MCHC": "34",
+          "WBC": "7",
+          "Platelets": "250",
+          "RDW": "13.5",
+          "PDW": "12",
+          "PCT": "0.22",
+          "Lymphocytes": "30",
+          "Neutrophils %": "60",
+          "Neutrophils #": "4.2"
+        },
+        "severity": "nan"
+      },
+      "at": "2026-12-31T12:55:55Z"
+    },
+    {
+      "disease": "Anemia",
+      "payload": {
+        "prob": 27.0,
+        "inputs": {
+          "Gender": "Male",
+          "RBC": "5",
+          "Hemoglobin (Hb)": "14",
+          "Hematocrit (HCT)": "42",
+          "MCV": "90",
+          "MCH": "37",
+          "MCHC": "34",
+          "WBC": "7",
+          "Platelets": "902",
+          "RDW": "13.5",
+          "PDW": "12",
+          "PCT": "0.22",
+          "Lymphocytes": "30",
+          "Neutrophils %": "60",
+          "Neutrophils #": "4.2"
+        },
+        "severity": "nan"
+      },
+      "at": "2026-12-31T13:06:15Z"
+    },
+    {
+      "disease": "Anemia",
+      "payload": {
+        "prob": 18.4,
+        "inputs": {
+          "Gender": "Female",
+          "RBC": "5",
+          "Hemoglobin (Hb)": "14",
+          "Hematocrit (HCT)": "42",
+          "MCV": "90",
+          "MCH": "30",
+          "MCHC": "34",
+          "WBC": "7",
+          "Platelets": "250",
+          "RDW": "13.5",
+          "PDW": "12",
+          "PCT": "0.22",
+          "Lymphocytes": "30",
+          "Neutrophils %": "60",
+          "Neutrophils #": "4.2"
+        },
+        "severity": "nan"
+      },
+      "at": "2026-12-31T13:13:24Z"
+    },
+    {
+      "disease": "Anemia",
+      "payload": {
+        "prob": 100.0,
+        "inputs": {
+          "Gender": "Female",
+          "RBC": "3.1",
+          "Hemoglobin (Hb)": "8.6",
+          "Hematocrit (HCT)": "28",
+          "MCV": "74",
+          "MCH": "24",
+          "MCHC": "30",
+          "WBC": "10.8",
+          "Platelets": "420",
+          "RDW": "17.5",
+          "PDW": "16.2",
+          "PCT": "0.12",
+          "Lymphocytes": "20",
+          "Neutrophils %": "72",
+          "Neutrophils #": "6.5"
+        },
+        "severity": "nan"
+      },
+      "at": "2026-12-31T13:13:53Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 86.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "48",
+          "BMI": "34.2",
+          "Glucose": "185",
+          "Blood Pressure": "145",
+          "Pregnancies": 4.0,
+          "Skin Thickness": "35",
+          "Insulin": "210",
+          "Diabetes Pedigree Function": "0.92"
+        }
+      },
+      "at": "2026-12-31T13:14:53Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 86.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "48",
+          "BMI": "34.2",
+          "Glucose": "185",
+          "Blood Pressure": "145",
+          "Pregnancies": 4.0,
+          "Skin Thickness": "35",
+          "Insulin": "210",
+          "Diabetes Pedigree Function": "0.92"
+        }
+      },
+      "at": "2026-12-31T13:34:38Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 17.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "32",
+          "BMI": "23.5",
+          "Glucose": "95",
+          "Blood Pressure": "118",
+          "Pregnancies": 1.0,
+          "Skin Thickness": "22",
+          "Insulin": "85",
+          "Diabetes Pedigree Function": "0.45"
+        }
+      },
+      "at": "2026-12-31T13:35:50Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 86.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "48",
+          "BMI": "34.2",
+          "Glucose": "185",
+          "Blood Pressure": "145",
+          "Pregnancies": 4.0,
+          "Skin Thickness": "35",
+          "Insulin": "210",
+          "Diabetes Pedigree Function": "0.92"
+        }
+      },
+      "at": "2026-12-31T13:36:07Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 20.25,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-31T13:38:56Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 86.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "48",
+          "BMI": "34.2",
+          "Glucose": "185",
+          "Blood Pressure": "145",
+          "Pregnancies": 4.0,
+          "Skin Thickness": "35",
+          "Insulin": "210",
+          "Diabetes Pedigree Function": "0.92"
+        }
+      },
+      "at": "2026-12-31T13:39:29Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 20.25,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "40",
+          "BMI": "25",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2026-12-31T14:02:44Z"
     }
   ]
 }
