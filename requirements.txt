@@ -19,3 +19,4 @@ psycopg2-binary
 bcrypt
 openpyxl
 xlrd
+pytest

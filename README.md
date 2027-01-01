@@ -133,6 +133,8 @@ source .venv/bin/activate    # macOS / Linux
 
 3. **Install dependencies**
 
+The same `requirements.txt` installs the app dependencies and pytest.
+
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
@@ -314,10 +316,9 @@ Chatbot dataset files expected in `bot_data/`:
 
 ## 🧪 Testing
 
-Install the development requirements and run all tests:
+With the virtual environment active and dependencies installed from `requirements.txt`, run the tests from the project root:
 
 ```bash
-pip install -r requirements-dev.txt
 pytest
 ```
 
