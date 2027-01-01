@@ -1,6 +1,7 @@
 # VCS and editor
 .git
 .env
+.env.*
 .vscode/
 .idea/
 
@@ -27,6 +28,9 @@ Input_Reports/
 static/assets/vids/Revolutionizing Cancer Treatment with NanoGhost   Medical Animation.mp4
 
 # Local/generated artifacts
+user_data/
+user_profiles.json
+uploads/
 *.log
 *.tmp
 *.bak

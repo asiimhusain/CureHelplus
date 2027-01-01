@@ -331,26 +331,37 @@ docker build -t curehelplus:latest .
 docker run -p 5000:5000 curehelplus:latest
 ```
 
-## ☁️ Deployment (Azure Container Apps - Legacy Flow)
+## ☁️ Redeploy to Azure Container Apps
 
-1. Build image
+Run in PowerShell from the repository root with Docker Desktop running in Linux container mode. Use the Azure subscription that contains the existing app and registry.
 
-```bash
-docker build -t curehelplus:latest .
+```powershell
+az login
+if ($LASTEXITCODE -ne 0) { throw "Azure sign-in failed." }
+$registry = 'curehelplusacr'
+$app = 'curehelpplus'
+$tag = Get-Date -Format 'yyyyMMdd-HHmmss'
+$server = az acr show --name $registry --query loginServer -o tsv
+if ($LASTEXITCODE -ne 0 -or -not $server) { throw "Registry lookup failed." }
+$localImage = "${app}:${tag}"
+$image = "${server}/${localImage}"
+
+docker build --platform linux/amd64 -t $localImage .
+if ($LASTEXITCODE -ne 0) { throw "Docker build failed." }
+docker tag $localImage $image
+if ($LASTEXITCODE -ne 0) { throw "Docker tag failed." }
+az acr login --name $registry
+if ($LASTEXITCODE -ne 0) { throw "Registry sign-in failed." }
+docker push $image
+if ($LASTEXITCODE -ne 0) { throw "Docker push failed." }
 ```
 
-2. Push to Azure Container Registry
+After the push succeeds, use the same PowerShell session to update the existing app. The update reuses its environment, storage mounts, and registry credentials.
 
-```bash
-az acr login --name cureacr
-docker tag curehelplus:latest cureacr.azurecr.io/curehelplus:latest
-docker push cureacr.azurecr.io/curehelplus:latest
-```
-
-3. Deploy
-
-```bash
-az containerapp up --name curehelplus --resource-group curehelplus --location central-india --image cureacr.azurecr.io/curehelplus:latest --target-port 5000 --ingress external --environment managedEnvironment-curehelplus-ade7
+```powershell
+$appIds = @(az containerapp list --query "[?name=='curehelpplus'].id" -o tsv)
+if ($LASTEXITCODE -ne 0 -or $appIds.Count -ne 1) { throw "Expected exactly one curehelpplus app in the active subscription." }
+az containerapp update --ids $appIds[0] --image $image
 ```
 
 ## 🌟 Contributing
