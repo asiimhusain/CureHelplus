@@ -21,6 +21,11 @@
   },
   "3ce27f1b-3e93-455d-a5d3-5b639e575292": {
     "photo_path": "/uploads/profile_images/3ce27f1b-3e93-455d-a5d3-5b639e575292_20261231153911086589.jpg",
-    "updated_at": "2026-12-31T15:39:11Z"
+    "updated_at": "2027-01-01T13:41:04Z",
+    "address": "Sambhal",
+    "name": "Asim Husain",
+    "mobile": "7310647227",
+    "dob": "01/01/2004",
+    "gender": "Male"
   }
 }

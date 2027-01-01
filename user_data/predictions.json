@@ -1101,6 +1101,42 @@
         }
       },
       "at": "2026-12-31T15:37:21Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 27.500000000000004,
+        "inputs": {
+          "Gender": "Male",
+          "Age": "40",
+          "BMI": "37.3",
+          "Glucose": "100",
+          "Blood Pressure": "120",
+          "Pregnancies": 0.0,
+          "Skin Thickness": "20",
+          "Insulin": "79",
+          "Diabetes Pedigree Function": "0.5"
+        }
+      },
+      "at": "2027-01-01T13:38:42Z"
+    },
+    {
+      "disease": "Type-2 Diabetes",
+      "payload": {
+        "prob": 86.5,
+        "inputs": {
+          "Gender": "Female",
+          "Age": "48",
+          "BMI": "34.2",
+          "Glucose": "185",
+          "Blood Pressure": "145",
+          "Pregnancies": 4.0,
+          "Skin Thickness": "35",
+          "Insulin": "210",
+          "Diabetes Pedigree Function": "0.92"
+        }
+      },
+      "at": "2027-01-01T13:39:21Z"
     }
   ]
 }

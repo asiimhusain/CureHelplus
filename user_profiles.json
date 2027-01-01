@@ -4,6 +4,9 @@
         "name": "Test User",
         "predictions": {},
         "created_at": "31-Dec-2026 13:46",
-        "last_updated": "2026-12-31 21:11:10"
+        "last_updated": "2027-01-01 19:18:10",
+        "contact": "7310647227",
+        "address": "Sambhal",
+        "gender": "Male"
     }
 ]

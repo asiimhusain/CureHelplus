@@ -2191,6 +2191,7 @@ content: "";
 }
 
 .prediction-actions > .prediction-button[type="submit"] {
+  color: var(--primary);
   padding-block: 9px;
   padding-inline: 10px;
   white-space: nowrap;
@@ -5334,14 +5335,7 @@ body:has(#dashboard.active #anemia-panel.active) {
 
 #dashboard.active .tab-navigation .goo-button:hover,
 #dashboard.active .tab-navigation .goo-button:focus-visible {
-  color: var(--text);
   outline: none;
-}
-
-#dashboard.active .tab-navigation .tab-button.active {
-  border-bottom-color: var(--primary);
-  color: var(--primary);
-  transform: none;
 }
 
 #dashboard.active .tab-navigation #landing-dashboard-link {
@@ -5357,16 +5351,15 @@ body:has(#dashboard.active #anemia-panel.active) {
   text-transform: none;
 }
 
-#dashboard.active .tab-navigation #landing-dashboard-link.active,
-#dashboard.active .tab-navigation #landing-dashboard-link:hover,
-#dashboard.active .tab-navigation #landing-dashboard-link:focus-visible {
-  border-bottom-color: var(--primary);
-  color: var(--primary);
-}
-
 #dashboard.active .tab-navigation #dropdownDefaultButton {
   width: 210px;
   color: var(--text);
+}
+
+#dashboard.active .tab-navigation :is(.tab-button, #dropdownDefaultButton):is(.active, :hover, :focus-visible) {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+  transform: none;
 }
 
 @media (max-width: 980px) {
