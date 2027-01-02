@@ -32,8 +32,9 @@ class UserDataStore:
         }
         self.database_url = (os.getenv("DATABASE_URL") or "").strip()
         self._postgres_available = bool(self.database_url and psycopg2 is not None)
+        self._health_history_schema_ready = False
+        self._health_history_schema_lock = threading.Lock()
         self._ensure_files()
-        self._ensure_health_history_table()
 
     def _ensure_files(self) -> None:
         os.makedirs(self.base_dir, exist_ok=True)
@@ -62,6 +63,15 @@ class UserDataStore:
         if not self._postgres_available or psycopg2 is None:
             raise RuntimeError("PostgreSQL unavailable")
         return psycopg2.connect(self.database_url, connect_timeout=3)
+
+    def _use_postgres_health_history(self) -> bool:
+        if not self._postgres_available or self._health_history_schema_ready:
+            return self._postgres_available
+        with self._health_history_schema_lock:
+            if self._postgres_available and not self._health_history_schema_ready:
+                self._ensure_health_history_table()
+                self._health_history_schema_ready = self._postgres_available
+        return self._postgres_available
 
     def _ensure_health_history_table(self) -> None:
         if not self._postgres_available:
@@ -212,7 +222,7 @@ class UserDataStore:
         normalized_input = input_data if isinstance(input_data, dict) else {}
         created_at = datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
 
-        if self._postgres_available:
+        if self._use_postgres_health_history():
             statement = """
                 INSERT INTO health_history (user_id, disease_type, input_data, image_path, created_at)
                 VALUES (%s, %s, %s, %s, %s);
@@ -254,7 +264,7 @@ class UserDataStore:
             self._write_map("health_history", history)
 
     def has_health_history_image(self, user_id: str, image_path: str) -> bool:
-        if self._postgres_available:
+        if self._use_postgres_health_history():
             statement = """
                 SELECT 1 FROM health_history
                 WHERE user_id = %s AND BTRIM(image_path) = %s
@@ -302,7 +312,7 @@ class UserDataStore:
                 self._write_map("predictions", predictions)
 
     def clear_health_history_image(self, user_id: str, image_path: str) -> bool:
-        if self._postgres_available:
+        if self._use_postgres_health_history():
             statement = """
                 UPDATE health_history SET image_path = NULL
                 WHERE user_id = %s AND BTRIM(image_path) = %s;
@@ -343,7 +353,7 @@ class UserDataStore:
         return changed
 
     def list_health_history(self, user_id: str) -> List[Dict[str, Any]]:
-        if self._postgres_available:
+        if self._use_postgres_health_history():
             statement = """
                 SELECT id, user_id, disease_type, input_data, image_path, created_at
                 FROM health_history

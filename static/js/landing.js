@@ -48,7 +48,10 @@
       body.classList.remove("app-booting");
       appRequest = null;
       throw error;
-    }).finally(() => preload.remove());
+    }).finally(() => {
+      preload.remove();
+      syncFilm();
+    });
     return appRequest;
   }
 
@@ -116,7 +119,7 @@
   });
 
   function syncFilm() {
-    if (!painted || restoring || document.hidden || !landing.classList.contains("active")) {
+    if (!painted || restoring || (appRequest && !appReady) || document.hidden || !landing.classList.contains("active")) {
       film.pause();
       return;
     }
@@ -128,10 +131,14 @@
 
   function startFilmAfterPaint() {
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      painted = true;
       new MutationObserver(syncFilm).observe(landing, { attributes: true, attributeFilter: ["class"] });
       document.addEventListener("visibilitychange", syncFilm);
-      syncFilm();
+      const startFilm = () => {
+        painted = true;
+        syncFilm();
+      };
+      if (window.requestIdleCallback) window.requestIdleCallback(startFilm, { timeout: 1500 });
+      else setTimeout(startFilm, 0);
     }));
   }
 

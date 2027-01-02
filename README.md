@@ -158,7 +158,7 @@ flask --app app run
 |---|---|---|
 | `CUREHELP_SECRET_KEY` | Flask session secret key | `curehelp-secret-key` |
 | `TB_THRESHOLD` | Tuberculosis decision threshold (0-1) | `0.50` |
-| `MODEL_WARMUP_ENABLED` | Enable startup model warmup thread | `true` |
+| `MODEL_WARMUP_ENABLED` | Warm models immediately at startup. By default, models load on demand or at the first scheduled health check. | `false` |
 | `MODEL_HEALTH_CHECK_INTERVAL_SECONDS` | Periodic model health-check interval | `300` |
 
 ### Google OAuth

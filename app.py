@@ -45,7 +45,7 @@ app.permanent_session_lifetime = timedelta(hours=12)
 app.register_blueprint(admin_bp)
 logger = logging.getLogger(__name__)
 
-MODEL_WARMUP_ENABLED = (os.getenv("MODEL_WARMUP_ENABLED", "true") or "").strip().lower() in {
+MODEL_WARMUP_ENABLED = (os.getenv("MODEL_WARMUP_ENABLED", "false") or "").strip().lower() in {
     "1",
     "true",
     "yes",
